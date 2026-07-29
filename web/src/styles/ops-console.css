@@ -1,0 +1,108 @@
+@layer components {
+  .page-enter {
+    animation: ops-fade-in 0.3s ease forwards;
+  }
+
+  .ops-page {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 1.5rem;
+    width: 100%;
+  }
+
+  .ops-page-title {
+    font-size: 1.5rem;
+    font-weight: 600;
+    margin-bottom: 1.5rem;
+  }
+
+  .ops-fade-panel {
+    animation: ops-fade-in 0.4s ease forwards;
+  }
+
+  @keyframes ops-fade-in {
+    0% {
+      opacity: 0;
+      transform: translateY(5px);
+    }
+    100% {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  /* Route-level Transition (App.vue router-view) */
+  .ops-fade-enter-active,
+  .ops-fade-leave-active {
+    transition: opacity 0.3s ease, transform 0.3s ease;
+  }
+
+  .ops-fade-enter-from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+
+  .ops-fade-leave-to {
+    opacity: 0;
+    transform: translateY(-2px);
+  }
+
+  .ops-fade-enter-to,
+  .ops-fade-leave-from {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  /* Segmented control helpers */
+  .ops-seg {
+    display: inline-flex;
+    background-color: rgb(var(--v-theme-surface));
+    padding: 4px;
+    border-radius: 8px;
+    gap: 4px;
+    border: 1px solid rgba(var(--v-theme-on-surface), 0.12);
+  }
+
+  .ops-seg-btn {
+    padding: 6px 16px;
+    border-radius: 6px;
+    font-size: 0.875rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    color: rgba(var(--v-theme-on-surface), 0.7);
+  }
+
+  .ops-seg-btn:hover {
+    color: rgb(var(--v-theme-on-surface));
+    background-color: rgba(var(--v-theme-on-surface), 0.05);
+  }
+
+  .ops-seg-btn.active {
+    background-color: rgb(var(--v-theme-primary));
+    color: rgb(var(--v-theme-on-primary));
+  }
+
+  .ops-seg-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+    pointer-events: none;
+  }
+
+  /*
+   * Interactive surface hover: blend on-surface into surface.
+   * Dark → slight lift; light → slight dim. Avoids surface-variant
+   * which is too bright in dark and too heavy in light.
+   */
+  .ops-hover-surface {
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+  }
+
+  .ops-hover-surface:hover {
+    background-color: color-mix(
+      in srgb,
+      rgb(var(--v-theme-on-surface)) 5%,
+      rgb(var(--v-theme-surface))
+    );
+  }
+}

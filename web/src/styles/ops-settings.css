@@ -1,0 +1,307 @@
+@layer components {
+  /* Settings Shell Layout */
+  .ops-settings-layout {
+    display: flex;
+    align-items: flex-start;
+    gap: 3rem;
+  }
+
+  .ops-settings-sidebar {
+    width: 240px;
+    flex-shrink: 0;
+    position: sticky;
+    top: 2rem;
+  }
+
+  .ops-settings-content {
+    flex: 1;
+    min-width: 0;
+  }
+
+  /* Desktop Sidebar Nav */
+  .ops-side-nav-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+
+  .ops-side-nav-item {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.75rem 1rem;
+    color: rgba(var(--v-theme-on-surface), 0.7);
+    text-decoration: none;
+    border-radius: 6px;
+    font-size: 0.9375rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+    border: 1px solid transparent;
+  }
+
+  .ops-side-nav-item .v-icon {
+    font-size: 1.125rem;
+    color: rgba(var(--v-theme-on-surface), 0.5);
+  }
+
+  .ops-side-nav-item:hover {
+    background-color: rgb(var(--v-theme-surface));
+    color: rgb(var(--v-theme-on-surface));
+  }
+
+  .ops-side-nav-item.active {
+    background-color: rgba(var(--v-theme-primary), 0.1);
+    color: rgb(var(--v-theme-primary));
+    border-color: rgba(var(--v-theme-primary), 0.2);
+  }
+
+  .ops-side-nav-item.active .v-icon {
+    color: rgb(var(--v-theme-primary));
+  }
+
+  /* Mobile Nav (Horizontal Segmented) */
+  .ops-mobile-nav-wrapper {
+    display: none;
+    margin-bottom: 1.5rem;
+  }
+  
+  .ops-mobile-segmented {
+    display: flex;
+    overflow-x: auto;
+    background-color: rgb(var(--v-theme-surface));
+    padding: 4px;
+    border-radius: 8px;
+    border: 1px solid rgba(var(--v-theme-on-surface), 0.12);
+    gap: 4px;
+    width: 100%;
+  }
+
+  .ops-mobile-segmented .ops-side-nav-item {
+    flex: 1 0 auto;
+    justify-content: center;
+    padding: 0.5rem 1rem;
+    white-space: nowrap;
+  }
+
+  /* Panel Structure */
+  .ops-panel-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 2rem;
+    border-bottom: 1px solid rgba(var(--v-theme-on-surface), 0.12);
+    padding-bottom: 1rem;
+  }
+
+  .ops-panel-title {
+    font-size: 1.25rem;
+    font-weight: 600;
+    margin: 0;
+  }
+
+  .ops-setting-group {
+    margin-bottom: 2.5rem;
+  }
+
+  .ops-group-title {
+    font-size: 0.8125rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: rgba(var(--v-theme-on-surface), 0.5);
+    font-weight: 600;
+    margin-bottom: 1rem;
+  }
+
+  /* Base Ops Card (Reusable surface element) */
+  .ops-card {
+    background-color: rgb(var(--v-theme-surface));
+    border: 1px solid rgba(var(--v-theme-on-surface), 0.12);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  /* Definition/Input Rows inside groups */
+  .ops-card-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1.25rem;
+    border-bottom: 1px solid rgba(var(--v-theme-on-surface), 0.12);
+  }
+
+  .ops-card-row:last-child {
+    border-bottom: none;
+  }
+
+  .ops-row-info {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+
+  .ops-row-label {
+    font-size: 0.9375rem;
+    font-weight: 500;
+    color: rgb(var(--v-theme-on-surface));
+  }
+
+  .ops-row-desc {
+    font-size: 0.8125rem;
+    color: rgba(var(--v-theme-on-surface), 0.5);
+    max-width: 400px;
+    line-height: 1.4;
+  }
+
+  .ops-row-val-readonly {
+    font-family: monospace;
+    color: rgba(var(--v-theme-on-surface), 0.7);
+    background-color: rgba(var(--v-theme-on-surface), 0.05);
+    padding: 0.25rem 0.5rem;
+    border-radius: 4px;
+    font-size: 0.8125rem;
+  }
+  
+  .ops-badge {
+    padding: 0.125rem 0.5rem;
+    border-radius: 12px;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    text-transform: uppercase;
+  }
+
+  /* Item Cards (Keys/Notifs) */
+  .ops-item-card {
+    background-color: rgb(var(--v-theme-surface));
+    border: 1px solid rgba(var(--v-theme-on-surface), 0.12);
+    border-radius: 12px;
+    padding: 1.25rem;
+    margin-bottom: 1rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .ops-item-main {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .ops-item-name {
+    font-size: 1rem;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .ops-item-meta {
+    display: flex;
+    gap: 1rem;
+    font-size: 0.8125rem;
+    color: rgba(var(--v-theme-on-surface), 0.5);
+    align-items: center;
+  }
+  
+  .ops-masked-key {
+    font-family: monospace;
+    font-size: 0.875rem;
+    color: rgba(var(--v-theme-on-surface), 0.7);
+    background-color: rgba(var(--v-theme-surface), 0.5);
+    padding: 0.375rem 0.75rem;
+    border-radius: 6px;
+    border: 1px solid rgba(var(--v-theme-on-surface), 0.12);
+    letter-spacing: 2px;
+  }
+
+  /* Basic table for lists (like logs) */
+  .ops-simple-table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+    font-size: 0.875rem;
+  }
+
+  .ops-simple-table th {
+    color: rgba(var(--v-theme-on-surface), 0.5);
+    font-weight: 500;
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid rgba(var(--v-theme-on-surface), 0.12);
+    font-size: 0.8125rem;
+  }
+
+  .ops-simple-table td {
+    padding: 1rem;
+    border-bottom: 1px solid rgba(var(--v-theme-on-surface), 0.12);
+    color: rgba(var(--v-theme-on-surface), 0.7);
+  }
+
+  .ops-simple-table tr:last-child td {
+    border-bottom: none;
+  }
+
+  .ops-simple-table tr:hover td {
+    background-color: rgba(var(--v-theme-on-surface), 0.03);
+  }
+
+  /* Specific helper classes */
+  .ops-input-select {
+    width: 160px;
+  }
+
+  .ops-empty-state {
+    padding: 3rem 1rem;
+    text-align: center;
+    color: rgba(var(--v-theme-on-surface), 0.5);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1rem;
+  }
+
+  /* Responsive Adjustments */
+  @media (max-width: 900px) {
+    .ops-settings-layout {
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+
+    .ops-settings-sidebar {
+      width: 100%;
+      position: static;
+      display: none; /* Hidden on mobile in favor of segmented nav */
+    }
+
+    .ops-mobile-nav-wrapper {
+      display: block;
+    }
+    
+    .ops-page-title-desktop {
+      display: none;
+    }
+
+    .ops-card-row {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 1rem;
+    }
+    
+    .ops-item-card {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 1.5rem;
+    }
+    
+    .ops-actions-group {
+      width: 100%;
+      justify-content: flex-end;
+    }
+    
+    .ops-item-meta {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0.5rem;
+    }
+  }
+}

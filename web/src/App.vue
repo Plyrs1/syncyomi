@@ -1,8 +1,12 @@
 <template>
   <v-app>
+    <router-view name="navbar" />
     <v-main>
-      <router-view name="navbar" />
-      <router-view />
+      <router-view v-slot="{ Component }">
+        <Transition name="ops-fade" mode="out-in">
+          <component :is="Component" />
+        </Transition>
+      </router-view>
     </v-main>
   </v-app>
 </template>

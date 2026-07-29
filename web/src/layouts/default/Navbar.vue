@@ -1,89 +1,85 @@
 <template>
-  <v-app-bar app fixed>
-    <v-toolbar-title class="text-capitalize" style="cursor: pointer" @click="$router.push('/')">
-      <v-img
-        class="d-none d-sm-block mx-1"
-        height="40"
-        max-height="40"
-        max-width="50"
-        src="@/assets/logo.png"
-      ></v-img>
+  <v-app-bar app fixed class="border-b" elevation="0">
+    <v-toolbar-title class="text-capitalize font-weight-bold" style="cursor: pointer" @click="$router.push('/')">
+      <div class="d-flex align-center">
+        <v-img
+          class="d-none d-sm-block mx-1 mr-3"
+          height="32"
+          max-height="32"
+          max-width="40"
+          src="@/assets/logo.png"
+        ></v-img>
+        <span class="text-h6 tracking-tight">SyncYomi</span>
+      </div>
     </v-toolbar-title>
 
     <template v-if="showToolbarItems">
-      <v-toolbar-items>
-        <v-col>
-          <v-btn
-            height="100%"
-            rounded
-            size="large"
-            to="/"
-            variant="flat"
-            width="100%"
-          >
-            Dashboard
-          </v-btn>
-        </v-col>
+      <div class="d-flex h-100 align-center px-4 gap-2">
+        <v-btn
+          to="/"
+          variant="text"
+          :color="$route.path === '/' ? 'primary' : 'default'"
+          class="text-none font-weight-medium"
+        >
+          Dashboard
+        </v-btn>
 
-        <v-col>
-          <v-btn
-            height="100%"
-            rounded
-            size="large"
-            to="logs"
-            variant="flat"
-            width="100%"
-          >
-            Logs
-          </v-btn>
-        </v-col>
+        <v-btn
+          to="/logs"
+          variant="text"
+          :color="$route.path === '/logs' ? 'primary' : 'default'"
+          class="text-none font-weight-medium"
+        >
+          Logs
+        </v-btn>
 
-        <v-col>
-          <v-btn
-            height="100%"
-            rounded
-            size="large"
-            to="settings"
-            variant="flat"
-            width="100%"
-          >
-            Settings
-          </v-btn>
-        </v-col>
-      </v-toolbar-items>
+        <v-btn
+          to="/settings"
+          variant="text"
+          :color="$route.path === '/settings' ? 'primary' : 'default'"
+          class="text-none font-weight-medium"
+        >
+          Settings
+        </v-btn>
+      </div>
     </template>
 
     <v-spacer></v-spacer>
 
     <template v-if="showToolbarItems" #append>
       <v-btn
-        icon="mdi-power"
-        aria-label="Logout"
+        variant="outlined"
+        color="error"
+        class="text-none px-4"
+        size="small"
+        prepend-icon="mdi-logout-variant"
         @click="mutation.mutate()"
-      ></v-btn>
+      >
+        Logout
+      </v-btn>
     </template>
   </v-app-bar>
 
   <template v-if="!showToolbarItems">
-    <v-bottom-navigation grow>
+    <v-bottom-navigation grow color="primary" class="border-t" elevation="0">
       <v-btn to="/" value="dashboard">
         <v-icon>mdi-view-dashboard</v-icon>
-        Dashboard
+        <span>Dashboard</span>
       </v-btn>
 
-      <v-btn to="logs" value="logs">
+      <v-btn to="/logs" value="logs">
         <v-icon>mdi-text-box-multiple-outline</v-icon>
-        Logs
+        <span>Logs</span>
       </v-btn>
 
-      <v-btn to="settings" value="settings">
+      <v-btn to="/settings" value="settings">
         <v-icon>mdi-cog-outline</v-icon>
-        Settings
+        <span>Settings</span>
       </v-btn>
 
       <v-btn value="logout" @click="mutation.mutate()">
-        <v-icon>mdi-logout-variant</v-icon>
-        Logout
+        <v-icon color="error">mdi-logout-variant</v-icon>
+        <span class="text-error">Logout</span>
       </v-btn>
     </v-bottom-navigation>
   </template>
@@ -91,12 +87,13 @@
   <v-snackbar
     v-model="snackbar"
     :color="snackbarColor"
-    timeout="10000"
-    variant="tonal"
+    timeout="5000"
+    variant="flat"
+    elevation="4"
   >
     {{ snackbarMessage }}
     <template #actions>
-      <v-btn color="orange" variant="text" @click="snackbar = false">
+      <v-btn color="white" variant="text" @click="snackbar = false">
         Close
       </v-btn>
     </template>
@@ -115,8 +112,8 @@ const { width } = useDisplay();
 const router = useRouter();
 const authStore = useAuthStore();
 const snackbar = ref<boolean>(false);
-const snackbarMessage = ref<string>("Logout successful!.");
-const snackbarColor = ref<string>("green");
+const snackbarMessage = ref<string>("Logout successful!");
+const snackbarColor = ref<string>("success");
 
 const showToolbarItems = computed(() => {
   return width.value > 700;
@@ -131,7 +128,7 @@ const mutation = useMutation({
     router.push({ name: "Login" });
   },
   onError: () => {
-    snackbarColor.value = "red";
+    snackbarColor.value = "error";
     snackbarMessage.value = "Logout failed. Please try again.";
     snackbar.value = true;
   },

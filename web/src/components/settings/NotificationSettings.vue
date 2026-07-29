@@ -1,64 +1,63 @@
 <template>
-  <v-card :loading="isLoading" variant="flat">
-    <v-card-title class="d-flex align-center">
-      Notifications
-      <v-spacer></v-spacer>
+  <div>
+    <div class="ops-panel-header">
+      <h2 class="ops-panel-title">Notifications</h2>
       <AddNotification />
-    </v-card-title>
-    <v-card-subtitle class="mb-3">
-      Send notifications on events.
-    </v-card-subtitle>
-
-    <template #loader>
-      <v-progress-linear
-        :active="isLoading"
-        color="primary"
-        height="4"
-        indeterminate
-      ></v-progress-linear>
-    </template>
-    <v-divider></v-divider>
-
-    <div v-if="!isLoading">
-      <v-card-item v-if="dataTableComputed.length <= 0">
-        <h3 class="text-center">No notifications!</h3>
-      </v-card-item>
-
-      <v-table v-if="data && dataTableComputed.length > 0">
-        <thead>
-          <tr>
-            <th class="text-left">Enabled</th>
-            <th class="text-left">Name</th>
-            <th class="text-left">Type</th>
-            <th class="text-left">Events</th>
-          </tr>
-        </thead>
-        <tbody v-if="data && dataTableComputed.length > 0">
-          <tr v-for="item in dataTableComputed" :key="item.id">
-            <td>
-              <v-switch
-                v-model="item.enabled"
-                readonly
-                color="primary"
-              ></v-switch>
-            </td>
-            <td>{{ item.name }}</td>
-            <td>{{ item.type }}</td>
-            <td>{{ item.events ? item.events.length : 0 }}</td>
-            <td>
-              <v-icon @click="showDeleteConfirmation(item.id)"
-                >mdi-file-document-remove
-              </v-icon>
-            </td>
-          </tr>
-        </tbody>
-      </v-table>
     </div>
 
+    <div v-if="isLoading" class="d-flex justify-center my-4">
+      <v-progress-circular indeterminate color="primary"></v-progress-circular>
+    </div>
+
+    <div v-else-if="dataTableComputed.length === 0" class="ops-empty-state">
+      <v-icon size="64" color="rgba(var(--v-theme-on-surface), 0.3)">mdi-bell-off-outline</v-icon>
+      <div>
+        <h3 class="mb-2" style="color: rgb(var(--v-theme-on-surface));">No channels configured</h3>
+        <p>Set up notifications to get alerts for SyncYomi events.</p>
+      </div>
+    </div>
+
+    <div v-else>
+      <div v-for="item in dataTableComputed" :key="item.id" class="ops-item-card">
+        <div class="ops-item-main">
+          <div class="ops-item-name">
+            <v-switch
+              v-model="item.enabled"
+              color="primary"
+              hide-details
+              density="compact"
+              readonly
+              class="mr-2"
+              style="flex: none;"
+            ></v-switch>
+            {{ item.name }}
+            <span v-if="!item.enabled" class="text-caption ml-2" style="color: rgba(var(--v-theme-on-surface), 0.5);">(Disabled)</span>
+          </div>
+          <div class="ops-item-meta">
+            <span class="ops-badge" style="background-color: rgba(var(--v-theme-on-surface), 0.1); color: rgba(var(--v-theme-on-surface), 0.8);">
+              {{ item.type }}
+            </span>
+            <span>Events: {{ item.events ? item.events.length : 0 }}</span>
+          </div>
+        </div>
+        <div class="ops-actions-group d-flex gap-2">
+          <!-- Edit button would go here, omitting as it's not implemented in original -->
+          <v-btn
+            icon="mdi-delete"
+            variant="text"
+            color="error"
+            density="comfortable"
+            @click="showDeleteConfirmation(item.id)"
+          ></v-btn>
+        </div>
+      </div>
+    </div>
+
+    <!-- Feedback Snackbar -->
     <v-snackbar
       v-model="snackbarVisible"
       :color="snackbarColor"
-      :timeout="800"
+      :timeout="3000"
       variant="elevated"
     >
       {{ snackbarMessage }}
@@ -71,7 +70,7 @@
       @confirmed="confirmedDeleteNotification"
       @canceled="canceledDeleteNotification"
     />
-  </v-card>
+  </div>
 </template>
 
 <script lang="ts" setup>
@@ -83,11 +82,9 @@ import { Notification } from "@/types/Notification";
 import ConfirmationModal from "@/components/modals/DeleteConfirmationModal.vue";
 
 const snackbarVisible: Ref<boolean> = ref(false);
-const snackbarMessage: Ref<string> = ref("Config updated successfully!");
+const snackbarMessage: Ref<string> = ref("");
 const snackbarColor: Ref<string> = ref("success");
-const deleteConfirmationModal = ref<InstanceType<typeof ConfirmationModal> | null>(
-  null
-);
+const deleteConfirmationModal = ref<InstanceType<typeof ConfirmationModal> | null>(null);
 const selectedNotificationId: Ref<number> = ref(0);
 
 // Get QueryClient from context
@@ -104,8 +101,8 @@ watch(
   () => isError,
   (newVal) => {
     if (newVal && isError.value) {
-      console.error("Error fetching log-files", isError.value);
-      snackbarMessage.value = "Error fetching log-files!";
+      console.error("Error fetching notifications", isError.value);
+      snackbarMessage.value = "Error fetching notifications!";
       snackbarColor.value = "error";
       snackbarVisible.value = true;
     }
@@ -156,5 +153,3 @@ const dataTableComputed = computed(() => {
   }
 });
 </script>
-
-<style scoped></style>

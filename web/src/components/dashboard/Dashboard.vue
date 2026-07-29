@@ -1,595 +1,346 @@
 <template>
-  <div>
-    <!-- Header Row -->
-    <v-row class="mb-4 align-center" no-gutters>
-      <v-col cols="auto">
-        <h1 class="text-h4">Sync history</h1>
-      </v-col>
-      <v-col cols="auto" class="d-flex justify-end align-center gap-2 ml-auto">
-        <!-- View Toggle Buttons -->
-        <v-btn-toggle 
-          v-model="viewMode" 
-          rounded 
-          density="comfortable" 
-          variant="outlined"
-          class="mr-3"
-        >
-          <v-tooltip text="Timeline view" location="bottom">
-            <template #activator="{ props }">
-              <v-btn 
-                :value="'timeline'" 
-                v-bind="props" 
-                size="small"
-                prepend-icon="mdi-format-list-bulleted"
-              >
-                Timeline
-              </v-btn>
-            </template>
-          </v-tooltip>
-          
-          <v-tooltip text="Table view" location="bottom">
-            <template #activator="{ props }">
-              <v-btn 
-                :value="'table'" 
-                v-bind="props" 
-                size="small"
-                prepend-icon="mdi-table-eye"
-              >
-                Table
-              </v-btn>
-            </template>
-          </v-tooltip>
-        </v-btn-toggle>
+  <div class="page-enter">
+    <div class="ops-page">
+      <div class="ops-topbar">
+        <h1 class="ops-page-title">Sync History</h1>
         
-        <!-- Refresh Button -->
-        <v-btn icon="mdi-refresh" variant="text" @click="refetchAll"></v-btn>
-      </v-col>
-    </v-row>
-    
-    <!-- Filter Row -->
-    <v-container fluid>
-      <v-row class="mb-4" no-gutters>
-        <v-col cols="12" sm="12" md="auto" class="d-flex flex-wrap gap-2 d-md-none">
-          <!-- Mobile: Always visible range selector -->
-          <v-select
-            v-model="range"
-            :items="[
-              { title: 'Last 24 hours', value: 1 },
-              { title: 'Last 7 days', value: 7 },
-              { title: 'Last 30 days', value: 30 },
-            ]"
-            density="compact"
-            hide-details
-            variant="outlined"
-            style="max-width: 160px"
-            label="Time range"
-          ></v-select>
-          
-          <v-btn 
-            icon="mdi-filter-variant" 
-            variant="outlined" 
-            density="compact"
-            @click="showFiltersMobile = !showFiltersMobile"
-          ></v-btn>
-        </v-col>
-        
-        <v-col cols="12" sm="12" class="d-none d-md-flex flex-wrap gap-2">
-          <v-row>
-            <v-col>
-              <!-- Desktop: All filters always visible -->
-              <v-select
-              v-model="range"
-              :items="[
-                { title: 'Last 24 hours', value: 1 },
-                { title: 'Last 7 days', value: 7 },
-                { title: 'Last 30 days', value: 30 },
-              ]"
-              density="compact"
-              hide-details
-              variant="outlined"
-              label="Time range"
-              ></v-select>
-            </v-col>
-            <v-col>
-              <v-select
-                v-model="filters.direction"
-                :items="[
-                  { title: 'All Directions', value: '' },
-                  { title: 'Pull', value: 'pull' },
-                  { title: 'Push', value: 'push' }
-                ]"
-                density="compact"
-                hide-details
-                variant="outlined"
-                label="Direction"
-              ></v-select>
-            </v-col>
-            <v-col>
-              <v-select
-                v-model="filters.result"
-                :items="[
-                  { title: 'All Results', value: '' },
-                  { title: 'Success', value: 'success' },
-                  { title: 'Not modified', value: 'not_modified' },
-                  { title: 'Conflict', value: 'conflict' },
-                  { title: 'Not found', value: 'not_found' },
-                  { title: 'Error', value: 'error' }
-                ]"
-                density="compact"
-                hide-details
-                variant="outlined"
-                label="Result"
-              ></v-select>
-            </v-col>
-            <v-col lg=6>
-              <v-text-field
-                v-model="filters.api_key_name"
-                placeholder="Filter by API key"
-                density="compact"
-                hide-details
-                variant="outlined"
-                clearable
-                label="API Key"
-              ></v-text-field>
-            </v-col>
-          </v-row>
-          
-
-
-        </v-col>
-      </v-row>
-      
-    </v-container>
-    <!-- Mobile Filter Drawer -->
-    <v-expand-transition v-if="showFiltersMobile && $vuetify.display.smAndDown">
-      <v-card variant="outlined" class="mx-2 mb-4">
-        <v-card-text class="pa-3">
-          <v-row no-gutters class="gap-2">
-            <v-col cols="6">
-              <v-select
-                v-model="range"
-                :items="[
-                  { title: 'Last 24 hourssssssss', value: 1 },
-                  { title: 'Last 7 days', value: 7 },
-                  { title: 'Last 30 days', value: 30 },
-                ]"
-                density="compact"
-                hide-details
-                variant="outlined"
-                label="Time range"
-              ></v-select>
-            </v-col>
-            <v-col cols="6">
-              <v-select
-                v-model="filters.direction"
-                :items="[
-                  { title: 'All Directions', value: '' },
-                  { title: 'Pull', value: 'pull' },
-                  { title: 'Push', value: 'push' }
-                ]"
-                density="compact"
-                hide-details
-                variant="outlined"
-                label="Direction"
-              ></v-select>
-            </v-col>
-            <v-col cols="6">
-              <v-select
-                v-model="filters.result"
-                :items="[
-                  { title: 'All Results', value: '' },
-                  { title: 'Success', value: 'success' },
-                  { title: 'Not modified', value: 'not_modified' },
-                  { title: 'Conflict', value: 'conflict' },
-                  { title: 'Not found', value: 'not_found' },
-                  { title: 'Error', value: 'error' }
-                ]"
-                density="compact"
-                hide-details
-                variant="outlined"
-                label="Result"
-              ></v-select>
-            </v-col>
-            <v-col cols="6">
-              <v-text-field
-                v-model="filters.api_key_name"
-                placeholder="Filter by API key"
-                density="compact"
-                hide-details
-                variant="outlined"
-                clearable
-                label="API Key"
-              ></v-text-field>
-            </v-col>
-            <v-col cols="12" class="text-right">
-              <v-btn color="primary" density="compact" @click="showFiltersMobile = false">Apply Filters</v-btn>
-            </v-col>
-          </v-row>
-        </v-card-text>
-      </v-card>
-    </v-expand-transition>
-    
-    <!-- Stat Cards: Always Visible Overview -->
-    <v-container fluid class="pa-0">
-    <v-row dense class="mb-6">
-        <!-- Stat Card: Pulls -->
-        <v-col cols="6" sm="6" md="4" lg="2">
-          <v-card variant="tonal" color="info" height="100%" style="border-radius: 12px; min-height: 90px;">
-            <v-card-text class="py-3 px-4 h-full text-center">
-              <div class="d-flex align-center mb-1 justify-center">
-                <v-icon size="small" class="mr-1">mdi-download</v-icon>
-                <div class="text-overline">Pulls</div>
-              </div>
-              <div class="text-h5">{{ stats?.total_pulls || 0 }}</div>
-              <div class="text-caption text-medium-emphasis mt-1">{{ formatBytes(stats?.bytes_pulled || 0) }}</div>
-            </v-card-text>
-          </v-card>
-        </v-col>
-      
-      <!-- Stat Card: Pushes -->
-      <v-col cols="6" sm="6" md="4" lg="2">
-        <v-card variant="tonal" color="primary" height="100%" style="border-radius: 12px; min-height: 90px;">
-          <v-card-text class="py-3 px-4 h-full text-center">
-            <div class="d-flex align-center mb-1 justify-center">
-              <v-icon size="small" class="mr-1">mdi-upload</v-icon>
-              <div class="text-overline">Pushes</div>
-            </div>
-            <div class="text-h5">{{ stats?.total_pushes || 0 }}</div>
-            <div class="text-caption text-medium-emphasis mt-1">{{ formatBytes(stats?.bytes_pushed || 0) }}</div>
-          </v-card-text>
-        </v-card>
-      </v-col>
-      
-      <!-- Stat Card: Success -->
-      <v-col cols="6" sm="6" md="4" lg="2">
-        <v-card variant="tonal" color="success" height="100%" style="border-radius: 12px; min-height: 90px;">
-          <v-card-text class="py-3 px-4 h-full text-center">
-            <div class="d-flex align-center mb-1 justify-center">
-              <v-icon size="small" class="mr-1">mdi-check-circle</v-icon>
-              <div class="text-overline">Success</div>
-            </div>
-            <div class="text-h5">{{ stats?.success || 0 }}</div>
-          </v-card-text>
-        </v-card>
-      </v-col>
-      
-      <!-- Stat Card: Not Modified -->
-      <v-col cols="6" sm="6" md="4" lg="2">
-        <v-card variant="tonal" color="secondary" height="100%" style="border-radius: 12px; min-height: 90px;">
-          <v-card-text class="py-3 px-4 h-full text-center">
-            <div class="d-flex align-center mb-1 justify-center">
-              <v-icon size="small" class="mr-1">mdi-pause-circle-outline</v-icon>
-              <div class="text-overline">Not Modified</div>
-            </div>
-            <div class="text-h5">{{ stats?.not_modified || 0 }}</div>
-          </v-card-text>
-        </v-card>
-      </v-col>
-      
-      <!-- Stat Card: Conflicts -->
-      <v-col cols="6" sm="6" md="4" lg="2">
-        <v-card variant="tonal" color="warning" height="100%" style="border-radius: 12px; min-height: 90px;">
-          <v-card-text class="py-3 px-4 h-full text-center">
-            <div class="d-flex align-center mb-1 justify-center">
-              <v-icon size="small" class="mr-1">mdi-alert</v-icon>
-              <div class="text-overline">Conflicts</div>
-            </div>
-            <div class="text-h5">{{ stats?.conflicts || 0 }}</div>
-          </v-card-text>
-        </v-card>
-      </v-col>
-      
-      <!-- Stat Card: Failures -->
-      <v-col cols="6" sm="6" md="4" lg="2">
-        <v-card variant="tonal" color="error" height="100%" style="border-radius: 12px; min-height: 90px;">
-          <v-card-text class="py-3 px-4 h-full text-center">
-            <div class="d-flex align-center mb-1 justify-center">
-              <v-icon size="small" class="mr-1">mdi-close-circle</v-icon>
-              <div class="text-overline">Failures</div>
-            </div>
-            <div class="text-h5">{{ stats?.failures || 0 }}</div>
-          </v-card-text>
-        </v-card>
-      </v-col>
-    </v-row>
-    
-    </v-container>
-
-    <!-- Tabbed Panel: Sync History | Per-Key Activity -->
-    <v-card>
-      <v-tabs v-model="statsTab" align-tabs="start" background-color="primary">
-        <v-tab value="history">Sync History</v-tab>
-        <v-tab :disabled="!stats?.by_key?.length" value="by-key">Per-Key Activity</v-tab>
-      </v-tabs>
-      
-      <v-window v-model="statsTab">
-        <!-- Tab 1: Sync History -->
-        <v-window-item value="history">
-          <div v-if="viewMode === 'timeline'" class="history-timeline pa-3">
-            <div v-if="historyLoading" class="text-center py-8">
-              <v-progress-circular indeterminate color="primary"></v-progress-circular>
-            </div>
-
-            <div
-              v-else-if="!history?.items?.length"
-              class="text-center text-medium-emphasis py-8"
-            >
-              No sync history found for this period.
-            </div>
-
-            <div
-              v-for="item in history?.items"
-              :key="item.id"
-              class="timeline-entry mb-3"
-              :class="`timeline-entry--${item.result}`"
-            >
-              <div class="timeline-entry__rail">
-                <div
-                  class="timeline-entry__icon"
-                  :class="item.direction === 'pull' ? 'timeline-entry__icon--pull' : 'timeline-entry__icon--push'"
-                >
-                  <v-icon size="20">
-                    {{ item.direction === 'pull' ? 'mdi-download' : 'mdi-upload' }}
-                  </v-icon>
-                </div>
-              </div>
-
-              <div class="timeline-entry__body">
-                <div class="timeline-entry__top">
-                  <div class="d-flex flex-wrap align-center ga-2">
-                    <v-chip
-                      size="small"
-                      variant="flat"
-                      :color="item.direction === 'pull' ? 'info' : 'primary'"
-                      class="font-weight-medium"
-                    >
-                      <v-icon start size="16">
-                        {{ item.direction === 'pull' ? 'mdi-download' : 'mdi-upload' }}
-                      </v-icon>
-                      {{ item.direction === 'pull' ? 'Pull' : 'Push' }}
-                    </v-chip>
-
-                    <v-chip
-                      size="small"
-                      variant="tonal"
-                      :color="getResultColor(item.result)"
-                      class="font-weight-medium"
-                    >
-                      <v-icon start size="16">{{ getResultIcon(item.result) }}</v-icon>
-                      {{ formatResultLabel(item.result) }}
-                    </v-chip>
-
-                    <v-chip
-                      v-if="item.status_code"
-                      size="small"
-                      variant="outlined"
-                      :color="getStatusCodeColor(item.status_code)"
-                      class="font-weight-medium font-mono"
-                    >
-                      {{ item.status_code }}
-                    </v-chip>
-                  </div>
-
-                  <div class="text-caption text-medium-emphasis text-no-wrap">
-                    {{ simplifyDate(item.created_at) }}
-                  </div>
-                </div>
-
-                <div class="timeline-entry__meta mt-2">
-                  <div class="timeline-entry__meta-item">
-                    <v-icon size="14" class="mr-1">mdi-key-variant</v-icon>
-                    <span>{{ item.api_key_name || 'Unknown key' }}</span>
-                  </div>
-                  <div class="timeline-entry__meta-item">
-                    <v-icon size="14" class="mr-1">mdi-harddisk</v-icon>
-                    <span>{{ formatBytes(item.size_bytes) }}</span>
-                  </div>
-                  <div class="timeline-entry__meta-item">
-                    <v-icon size="14" class="mr-1">mdi-timer-outline</v-icon>
-                    <span>{{ item.duration_ms }}ms</span>
-                  </div>
-                  <div class="timeline-entry__meta-item">
-                    <v-icon size="14" class="mr-1">mdi-cellphone</v-icon>
-                    <span
-                      :title="!item.device_name ? item.user_agent : undefined"
-                    >
-                      {{
-                        item.device_name ||
-                        (item.user_agent
-                          ? truncate(item.user_agent, 28)
-                          : 'Unknown device')
-                      }}
-                    </span>
-                  </div>
-                </div>
-
-                <div
-                  v-if="item.error"
-                  class="timeline-entry__error mt-2 text-caption"
-                >
-                  <v-icon size="14" color="error" class="mr-1">mdi-alert-circle</v-icon>
-                  {{ item.error }}
-                </div>
-              </div>
-            </div>
-
-            <template v-if="history?.total && !historyLoading">
-              <v-divider class="mt-2"></v-divider>
-              <div class="pa-4 d-flex flex-wrap align-center justify-space-between ga-2">
-                <div class="text-body-2 text-medium-emphasis">
-                  Showing {{ pageOffset + 1 }} to
-                  {{ Math.min(pageOffset + limit, history.total) }} of
-                  {{ history.total }} entries
-                </div>
-                <v-pagination
-                  v-model="page"
-                  :length="Math.ceil(history.total / limit)"
-                  :total-visible="5"
-                  density="comfortable"
-                ></v-pagination>
-              </div>
-            </template>
+        <div class="ops-topbar-actions">
+          <div class="ops-seg">
+            <button 
+              class="ops-seg-btn" 
+              :class="{ active: range === 1 }" 
+              @click="range = 1"
+            >24h</button>
+            <button 
+              class="ops-seg-btn" 
+              :class="{ active: range === 7 }" 
+              @click="range = 7"
+            >7d</button>
+            <button 
+              class="ops-seg-btn" 
+              :class="{ active: range === 30 }" 
+              @click="range = 30"
+            >30d</button>
           </div>
           
-          <div v-else>
-            <!-- Table View -->
-            <v-container fluid class="pa-3">
-              <v-data-table
-                :headers="tableHeaders"
-                :items="history?.items"
-                :loading="historyLoading"
-                :items-per-page="limit"
-                show-select
-                :height="500"
-                class="sync-history-table elevation-1"
-                style="border-radius: 12px; overflow: hidden;"
-              >
-                <template #item.direction="{ item }">
-                  <v-chip
-                    :color="item.direction === 'pull' ? 'info' : 'primary'"
-                    size="small"
-                    variant="flat"
-                    class="text-uppercase"
-                  >
-                    {{ item.direction }}
-                  </v-chip>
-                </template>
-                
-                <template #item.result="{ item }">
-                  <v-chip
-                    :color="getResultColor(item.result)"
-                    size="small"
-                    variant="tonal"
-                  >
-                    {{ item.result.replace('_', ' ') }}
-                  </v-chip>
-                </template>
-                
-                <template #item.size="{ item }">
-                  {{ formatBytes(item.size_bytes) }}
-                </template>
-                
-                <template #item.device="{ item }">
-                  <div v-if="item.device_name">{{ item.device_name }}</div>
-                  <div class="text-caption text-medium-emphasis" v-if="!item.device_name && item.user_agent" :title="item.user_agent">
-                    {{ truncate(item.user_agent, 20) }}
-                  </div>
-                </template>
-                
-                <template #item.noData>
-                  <tr>
-                    <td colspan="8" class="text-center pa-4 text-medium-emphasis">
-                      No sync history found for this period.
-                    </td>
-                  </tr>
-                </template>
-              </v-data-table>
+          <button class="ops-icon-btn" title="Refresh" @click="refetchAll">
+            <svg viewBox="0 0 24 24"><path d="M17.65,6.35C16.2,4.9 14.21,4 12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20C15.73,20 18.84,17.45 19.73,14H17.65C16.83,16.33 14.61,18 12,18A6,6 0 0,1 6,12A6,6 0 0,1 12,6C13.66,6 15.14,6.69 16.22,7.78L13,11H20V4L17.65,6.35Z" /></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="kpi-strip">
+        <div class="kpi-cluster volume">
+          <div class="kpi-item">
+            <span class="kpi-label">Pulls</span>
+            <div class="kpi-value">{{ stats?.total_pulls || 0 }} <span class="kpi-sub">{{ formatBytes(stats?.bytes_pulled || 0) }}</span></div>
+          </div>
+          <div class="kpi-item">
+            <span class="kpi-label">Pushes</span>
+            <div class="kpi-value">{{ stats?.total_pushes || 0 }} <span class="kpi-sub">{{ formatBytes(stats?.bytes_pushed || 0) }}</span></div>
+          </div>
+        </div>
+        <div class="kpi-divider"></div>
+        <div class="kpi-cluster health">
+          <div class="kpi-item">
+            <span class="kpi-label">Success</span>
+            <div class="kpi-value">{{ stats?.success || 0 }}</div>
+          </div>
+          <div class="kpi-item">
+            <span class="kpi-label">Not Modified</span>
+            <div class="kpi-value">{{ stats?.not_modified || 0 }}</div>
+          </div>
+          <div class="kpi-item" :class="{ warn: (stats?.conflicts || 0) > 0 }">
+            <span class="kpi-label">Conflicts</span>
+            <div class="kpi-value">{{ stats?.conflicts || 0 }}</div>
+          </div>
+          <div class="kpi-item" :class="{ err: (stats?.failures || 0) > 0 }">
+            <span class="kpi-label">Failures</span>
+            <div class="kpi-value">{{ stats?.failures || 0 }}</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <div class="view-controls">
+          <div class="ops-seg">
+            <button 
+              class="ops-seg-btn" 
+              :class="{ active: statsTab === 'history' }" 
+              @click="setTab('history')"
+            >History</button>
+            <button 
+              class="ops-seg-btn" 
+              :class="{ active: statsTab === 'by-key' }" 
+              :disabled="!stats?.by_key?.length"
+              @click="setTab('by-key')"
+            >By Key</button>
+          </div>
+          
+          <div class="ops-seg">
+            <button 
+              class="ops-seg-btn" 
+              :class="{ active: viewMode === 'timeline' }" 
+              title="Timeline view"
+              @click="setViewMode('timeline')"
+            >
+              <svg viewBox="0 0 24 24"><path d="M3 11h8V3H3v8zm2-6h4v4H5V5zM3 21h8v-8H3v8zm2-6h4v4H5v-4zM13 3v8h8V3h-8zm6 6h-4V5h4v4zM13 21h8v-8h-8v8zm2-6h4v4h-4v-4z"/></svg>
+            </button>
+            <button 
+              class="ops-seg-btn" 
+              :class="{ active: viewMode === 'table' }" 
+              title="Table view"
+              @click="setViewMode('table')"
+            >
+              <svg viewBox="0 0 24 24"><path d="M4 19h16v-2H4v2zm0-4h16v-2H4v2zm0-4h16V9H4v2zm0-6v2h16V5H4z"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="filters">
+          <div class="filter-select-wrapper">
+            <select v-model="filters.direction" class="filter-select">
+              <option value="">Direction: All</option>
+              <option value="pull">Pull</option>
+              <option value="push">Push</option>
+            </select>
+            <svg class="select-icon" viewBox="0 0 24 24"><path d="M7,10L12,15L17,10H7Z" /></svg>
+          </div>
+          
+          <div class="filter-select-wrapper">
+            <select v-model="filters.result" class="filter-select">
+              <option value="">Result: All</option>
+              <option value="success">Success</option>
+              <option value="not_modified">Not Modified</option>
+              <option value="conflict">Conflict</option>
+              <option value="not_found">Not Found</option>
+              <option value="error">Error</option>
+            </select>
+            <svg class="select-icon" viewBox="0 0 24 24"><path d="M7,10L12,15L17,10H7Z" /></svg>
+          </div>
+          
+          <div class="filter-input-wrapper">
+            <input 
+              v-model="filters.api_key_name" 
+              type="text" 
+              class="filter-input" 
+              placeholder="API Key..."
+            />
+            <button v-if="filters.api_key_name" class="clear-input" @click="filters.api_key_name = ''">
+              <svg viewBox="0 0 24 24"><path d="M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z" /></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Panel Content -->
+      <div :key="panelKey" class="ops-fade-panel">
+        
+        <!-- HISTORY PANEL -->
+        <div v-if="statsTab === 'history'">
+          <div v-if="historyLoading" class="panel-msg">Loading...</div>
+          <div v-else-if="!history?.items?.length" class="panel-msg">No sync history found for this period.</div>
+          
+          <template v-else>
+            <!-- Timeline Mode -->
+            <div v-if="viewMode === 'timeline'" class="timeline">
               
-              <!-- Pagination -->
-              <v-divider></v-divider>
-              <div class="pa-4 d-flex align-center justify-space-between" v-if="history?.total && !historyLoading">
-                <div class="text-body-2 text-medium-emphasis">
-                  Showing {{ pageOffset + 1 }} to {{ Math.min(pageOffset + limit, history.total) }} of {{ history.total }} entries
+              <template v-for="(item, index) in history.items" :key="item.id">
+                
+                <!-- Day Header if changed -->
+                <div v-if="index === 0 || formatDay(item.created_at) !== formatDay(history.items[index-1].created_at)" class="timeline-header">
+                  {{ formatDay(item.created_at) }}
                 </div>
-                <v-pagination
-                  v-model="page"
-                  :length="Math.ceil(history.total / limit)"
-                  :total-visible="5"
-                  density="comfortable"
-                  @update:model-value="handlePageChange"
-                ></v-pagination>
+
+                <div class="tl-item" :class="getResultColorClass(item.result)">
+                  <div class="tl-icon" :class="item.direction">
+                    <!-- push: arrow up into cloud; pull: arrow down from cloud -->
+                    <svg v-if="item.direction === 'push'" viewBox="0 0 24 24"><path d="M9,16V10H5L12,3L19,10H15V16H9M5,20V18H19V20H5Z" /></svg>
+                    <svg v-else viewBox="0 0 24 24"><path d="M9,8V14H5L12,21L19,14H15V8H9M5,4V6H19V4H5Z" /></svg>
+                  </div>
+                  
+                  <div class="tl-main">
+                    <div class="tl-title">
+                      <span class="tl-action">{{ item.direction === 'pull' ? 'Pull to' : 'Push from' }}</span> 
+                      <span class="tl-device">{{ item.device_name || (item.user_agent ? truncate(item.user_agent, 28) : 'Unknown device') }}</span>
+                      <span class="tl-key">{{ item.api_key_name || 'Unknown key' }}</span>
+                    </div>
+                    <div class="tl-meta-right">
+                      <span>{{ formatTime(item.created_at) }}</span>
+                      <span class="status-badge" :class="getResultColorClass(item.result)">
+                        {{ formatResultLabel(item.result) }} {{ item.status_code || '' }}
+                      </span>
+                    </div>
+                  </div>
+                  
+                  <div class="tl-details">
+                    <div class="tl-detail-item">
+                      <svg viewBox="0 0 24 24"><path d="M11 15h2v2h-2zm0-8h2v6h-2zm.99-5C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8z"/></svg> 
+                      {{ formatBytes(item.size_bytes) }}
+                    </div>
+                    <div class="tl-detail-item">
+                      <svg viewBox="0 0 24 24"><path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zM12.5 7H11v6l5.25 3.15.75-1.23-4.5-2.67z"/></svg> 
+                      {{ item.duration_ms }}ms
+                    </div>
+                  </div>
+                  
+                  <div v-if="item.error" class="tl-error-msg">
+                    {{ item.error }}
+                  </div>
+                </div>
+              </template>
+
+              <!-- Timeline Pagination -->
+              <div v-if="history.total" class="pagination-footer">
+                <div class="pagination-info">
+                  Showing {{ pageOffset + 1 }} to {{ Math.min(pageOffset + limit, history.total) }} of {{ history.total }}
+                </div>
+                <div class="pagination-controls">
+                  <button class="ops-icon-btn" :disabled="page <= 1" @click="page--">
+                    <svg viewBox="0 0 24 24"><path d="M15.41,16.58L10.83,12L15.41,7.41L14,6L8,12L14,18L15.41,16.58Z" /></svg>
+                  </button>
+                  <span class="page-num">{{ page }}</span>
+                  <button class="ops-icon-btn" :disabled="page >= Math.ceil(history.total / limit)" @click="page++">
+                    <svg viewBox="0 0 24 24"><path d="M8.59,16.58L13.17,12L8.59,7.41L10,6L16,12L10,18L8.59,16.58Z" /></svg>
+                  </button>
+                </div>
               </div>
-            </v-container>
-          </div>
-        </v-window-item>
+            </div>
+
+            <!-- Table Mode -->
+            <div v-else class="table-container">
+              <table class="history-table">
+                <thead>
+                  <tr>
+                    <th>Time</th>
+                    <th>Direction</th>
+                    <th>API Key</th>
+                    <th>Result</th>
+                    <th>Size</th>
+                    <th>Duration</th>
+                    <th>Device</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="item in history.items" :key="item.id">
+                    <td class="text-nowrap">{{ simplifyDate(item.created_at) }}</td>
+                    <td>
+                      <span class="chip" :class="item.direction">{{ item.direction }}</span>
+                    </td>
+                    <td class="font-mono">{{ item.api_key_name || 'Unknown' }}</td>
+                    <td>
+                      <span class="chip-tonal" :class="getResultColorClass(item.result)">
+                        {{ formatResultLabel(item.result) }}
+                      </span>
+                    </td>
+                    <td>{{ formatBytes(item.size_bytes) }}</td>
+                    <td>{{ item.duration_ms }}ms</td>
+                    <td>
+                      <div v-if="item.device_name">{{ item.device_name }}</div>
+                      <div v-else class="text-muted" :title="item.user_agent">
+                        {{ truncate(item.user_agent || '', 20) }}
+                      </div>
+                    </td>
+                    <td>{{ item.status_code }}</td>
+                  </tr>
+                </tbody>
+              </table>
+
+              <div v-if="history.total" class="pagination-footer mt-4">
+                <div class="pagination-info">
+                  Showing {{ pageOffset + 1 }} to {{ Math.min(pageOffset + limit, history.total) }} of {{ history.total }}
+                </div>
+                <div class="pagination-controls">
+                  <button class="ops-icon-btn" :disabled="page <= 1" @click="page--">
+                    <svg viewBox="0 0 24 24"><path d="M15.41,16.58L10.83,12L15.41,7.41L14,6L8,12L14,18L15.41,16.58Z" /></svg>
+                  </button>
+                  <span class="page-num">{{ page }}</span>
+                  <button class="ops-icon-btn" :disabled="page >= Math.ceil(history.total / limit)" @click="page++">
+                    <svg viewBox="0 0 24 24"><path d="M8.59,16.58L13.17,12L8.59,7.41L10,6L16,12L10,18L8.59,16.58Z" /></svg>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </template>
+        </div>
         
-        <!-- Tab 2: Per-Key Activity -->
-        <v-window-item value="by-key">
-          <div v-if="!stats?.by_key?.length" class="text-center text-medium-emphasis py-8">
+        <!-- BY KEY PANEL -->
+        <div v-else-if="statsTab === 'by-key'">
+          <div v-if="!stats?.by_key?.length" class="panel-msg">
             No per-key data available
           </div>
-
-          <!-- Per-key timeline -->
-          <div v-else-if="viewMode === 'timeline'" class="history-timeline pa-3">
-            <div
-              v-for="key in stats.by_key"
-              :key="key.api_key_name"
-              class="timeline-entry key-timeline-entry mb-3"
-            >
-              <div class="timeline-entry__rail">
-                <div class="timeline-entry__icon timeline-entry__icon--key">
-                  <v-icon size="20">mdi-key-variant</v-icon>
-                </div>
-              </div>
-
-              <div class="timeline-entry__body">
-                <div class="timeline-entry__top">
-                  <div class="d-flex flex-wrap align-center ga-2">
-                    <span class="text-body-1 font-weight-medium">
-                      {{ key.api_key_name || 'Unnamed key' }}
-                    </span>
-                    <v-chip size="small" variant="tonal" color="info" class="font-weight-medium">
-                      <v-icon start size="16">mdi-download</v-icon>
-                      {{ key.pulls }} pulls
-                    </v-chip>
-                    <v-chip size="small" variant="tonal" color="primary" class="font-weight-medium">
-                      <v-icon start size="16">mdi-upload</v-icon>
-                      {{ key.pushes }} pushes
-                    </v-chip>
+          
+          <template v-else>
+            <!-- Timeline Mode (Cards) -->
+            <div v-if="viewMode === 'timeline'" class="key-grid">
+              <div v-for="key in stats.by_key" :key="key.api_key_name" class="key-card">
+                <div class="key-info">
+                  <h3 class="key-name">{{ key.api_key_name || 'Unnamed key' }}</h3>
+                  
+                  <div class="spark-bar" title="Pull vs Push volume">
+                    <div class="spark-pull" :style="{ width: getPercent(key.bytes_pulled, key.bytes_pulled + key.bytes_pushed) + '%' }"></div>
+                    <div class="spark-push" :style="{ width: getPercent(key.bytes_pushed, key.bytes_pulled + key.bytes_pushed) + '%' }"></div>
                   </div>
-                  <div class="text-caption text-medium-emphasis text-no-wrap">
-                    {{ key.pulls + key.pushes }} total
+                  
+                  <div class="key-bytes-meta mt-2 text-xs">
+                    <span class="text-pull">↓ {{ formatBytes(key.bytes_pulled) }}</span>
+                    <span class="mx-2 text-muted">|</span>
+                    <span class="text-push">↑ {{ formatBytes(key.bytes_pushed) }}</span>
                   </div>
                 </div>
-
-                <div class="timeline-entry__meta mt-2">
-                  <div class="timeline-entry__meta-item">
-                    <v-icon size="14" color="success" class="mr-1">mdi-check-circle</v-icon>
-                    <span>{{ key.success }} success</span>
+                
+                <div class="key-stats">
+                  <div class="stat-mini">
+                    <span class="lbl">Total</span>
+                    <span class="val">{{ key.pulls + key.pushes }}</span>
                   </div>
-                  <div class="timeline-entry__meta-item">
-                    <v-icon size="14" color="secondary" class="mr-1">mdi-pause-circle-outline</v-icon>
-                    <span>{{ key.not_modified }} not modified</span>
+                  <div class="stat-mini">
+                    <span class="lbl">Success</span>
+                    <span class="val success-text">{{ key.success }}</span>
                   </div>
-                  <div class="timeline-entry__meta-item">
-                    <v-icon size="14" color="warning" class="mr-1">mdi-alert</v-icon>
-                    <span>{{ key.conflicts }} conflicts</span>
+                  <div class="stat-mini">
+                    <span class="lbl">Conflict</span>
+                    <span class="val" :class="key.conflicts > 0 ? 'warn-text' : ''">{{ key.conflicts }}</span>
                   </div>
-                  <div class="timeline-entry__meta-item">
-                    <v-icon size="14" color="error" class="mr-1">mdi-close-circle</v-icon>
-                    <span>{{ key.failures }} failures</span>
-                  </div>
-                </div>
-
-                <div class="timeline-entry__meta mt-2">
-                  <div class="timeline-entry__meta-item">
-                    <v-icon size="14" class="mr-1">mdi-download</v-icon>
-                    <span>{{ formatBytes(key.bytes_pulled) }} pulled</span>
-                  </div>
-                  <div class="timeline-entry__meta-item">
-                    <v-icon size="14" class="mr-1">mdi-upload</v-icon>
-                    <span>{{ formatBytes(key.bytes_pushed) }} pushed</span>
+                  <div class="stat-mini">
+                    <span class="lbl">Error</span>
+                    <span class="val" :class="key.failures > 0 ? 'err-text' : ''">{{ key.failures }}</span>
                   </div>
                 </div>
               </div>
             </div>
-          </div>
+            
+            <!-- Table Mode -->
+            <div v-else class="table-container">
+              <table class="history-table">
+                <thead>
+                  <tr>
+                    <th>API Key</th>
+                    <th class="text-right">Pulls</th>
+                    <th class="text-right">Pushes</th>
+                    <th class="text-right">Success</th>
+                    <th class="text-right">Conflicts</th>
+                    <th class="text-right">Failures</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="key in stats.by_key" :key="key.api_key_name">
+                    <td class="font-mono">{{ key.api_key_name || 'Unnamed' }}</td>
+                    <td class="text-right">{{ key.pulls }}</td>
+                    <td class="text-right">{{ key.pushes }}</td>
+                    <td class="text-right success-text">{{ key.success }}</td>
+                    <td class="text-right" :class="key.conflicts > 0 ? 'warn-text' : ''">{{ key.conflicts }}</td>
+                    <td class="text-right" :class="key.failures > 0 ? 'err-text' : ''">{{ key.failures }}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </template>
+        </div>
 
-          <!-- Per-key table -->
-          <div v-else class="pa-3">
-            <v-data-table
-              :headers="keyStatsHeaders"
-              :items="stats.by_key"
-              :items-per-page="20"
-              hide-default-footer
-              density="compact"
-              style="border-radius: 12px; overflow: hidden;"
-              class="sync-history-table elevation-1"
-            />
-          </div>
-        </v-window-item>
-      </v-window>
-    </v-card>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -597,7 +348,7 @@
 import { ref, computed, watch } from 'vue';
 import { useQuery } from '@tanstack/vue-query';
 import { APIClient } from '@/api/APIClient';
-import { SyncDirection, SyncHistoryResult, SyncHistoryEntry } from '@/types/SyncHistory';
+import { SyncDirection, SyncHistoryResult } from '@/types/SyncHistory';
 import { simplifyDate, formatBytes } from '@/utils';
 
 // View Mode: Default to timeline
@@ -606,9 +357,7 @@ const viewMode = ref<'timeline' | 'table'>(savedView === 'table' ? 'table' : 'ti
 
 // Stats Tab
 const statsTab = ref<'history' | 'by-key'>('history');
-
-// Mobile Filter State
-const showFiltersMobile = ref(false);
+const panelKey = ref(0);
 
 const range = ref(7); // days
 const page = ref(1);
@@ -672,9 +421,18 @@ watch(viewMode, (newVal) => {
   localStorage.setItem('syncViewMode', newVal);
 });
 
-// Handle page change updates offset
-function handlePageChange(val: number) {
-  page.value = val;
+function setTab(tab: 'history' | 'by-key') {
+  if (statsTab.value !== tab) {
+    statsTab.value = tab;
+    panelKey.value++;
+  }
+}
+
+function setViewMode(mode: 'timeline' | 'table') {
+  if (viewMode.value !== mode) {
+    viewMode.value = mode;
+    panelKey.value++;
+  }
 }
 
 function refetchAll() {
@@ -682,192 +440,601 @@ function refetchAll() {
   refetchHistory();
 }
 
-function getResultColor(result: string) {
+function getResultColorClass(result: string) {
   switch (result) {
     case 'success': return 'success';
-    case 'not_modified': return 'secondary';
-    case 'conflict': return 'warning';
+    case 'not_modified': return 'not_modified';
+    case 'conflict': return 'conflict';
     case 'error': return 'error';
-    case 'not_found': return 'grey';
-    default: return 'default';
-  }
-}
-
-function getResultIcon(result: string) {
-  switch (result) {
-    case 'success': return 'mdi-check-circle';
-    case 'not_modified': return 'mdi-pause-circle-outline';
-    case 'conflict': return 'mdi-alert';
-    case 'error': return 'mdi-close-circle';
-    case 'not_found': return 'mdi-file-search-outline';
-    default: return 'mdi-help-circle-outline';
+    case 'not_found': return 'not_modified'; // mapped visually
+    default: return '';
   }
 }
 
 function formatResultLabel(result: string) {
   switch (result) {
     case 'success': return 'Success';
-    case 'not_modified': return 'Not modified';
+    case 'not_modified': return 'Unchanged';
     case 'conflict': return 'Conflict';
     case 'error': return 'Error';
-    case 'not_found': return 'Not found';
-    default: return result.replaceAll('_', ' ');
+    case 'not_found': return 'Not Found';
+    default: return result.replace('_', ' ');
   }
-}
-
-function getStatusCodeColor(code: number) {
-  if (code >= 500) return 'error';
-  if (code >= 400) return 'warning';
-  if (code >= 300) return 'secondary';
-  if (code >= 200) return 'success';
-  return 'default';
 }
 
 function truncate(str: string, n: number) {
   return (str.length > n) ? str.slice(0, n - 1) + '...' : str;
 }
 
-// Table headers for v-data-table
-const tableHeaders = [
-  { title: 'Time', key: 'created_at' },
-  { title: 'Direction', key: 'direction' },
-  { title: 'API Key', key: 'api_key_name' },
-  { title: 'Result', key: 'result' },
-  { title: 'Size', key: 'size_bytes' },
-  { title: 'Duration', key: 'duration_ms' },
-  { title: 'Device', key: 'device' },
-  { title: 'Status', key: 'status_code' },
-];
+function formatDay(dateStr: string) {
+  const date = new Date(dateStr);
+  const today = new Date();
+  const yesterday = new Date(today);
+  yesterday.setDate(yesterday.getDate() - 1);
+  
+  if (date.toDateString() === today.toDateString()) return 'Today';
+  if (date.toDateString() === yesterday.toDateString()) return 'Yesterday';
+  
+  return date.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+}
 
-// Key stats headers for v-data-table
-const keyStatsHeaders = [
-  { title: 'API Key', key: 'api_key_name', sortable: false },
-  { title: 'Pulls', key: 'pulls', align: 'end' as const, sortable: false },
-  { title: 'Pushes', key: 'pushes', align: 'end' as const, sortable: false },
-  { title: 'Success', key: 'success', align: 'end' as const, sortable: false },
-  { title: 'Conflicts', key: 'conflicts', align: 'end' as const, sortable: false },
-  { title: 'Failures', key: 'failures', align: 'end' as const, sortable: false },
-];
+function formatTime(dateStr: string) {
+  return new Date(dateStr).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+}
+
+function getPercent(part: number, total: number) {
+  if (total === 0) return 0;
+  return Math.round((part / total) * 100);
+}
 </script>
 
 <style scoped>
-.gap-1 {
-  gap: 4px;
-}
-
-.gap-2 {
-  gap: 8px;
-}
-
-.sync-history-table :deep(.v-data-table__wrapper) {
-  border-radius: 12px !important;
-  overflow: hidden !important;
-}
-
-.timeline-entry {
+/* Topbar Layout adjustments */
+.ops-topbar {
   display: flex;
-  gap: 12px;
-  padding: 12px 14px;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1.5rem;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.ops-page-title {
+  margin-bottom: 0 !important;
+}
+
+.ops-topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.ops-icon-btn {
+  background: transparent;
+  border: 1px solid rgba(var(--v-theme-on-surface), 0.12);
+  color: rgba(var(--v-theme-on-surface), 0.7);
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.ops-icon-btn:hover {
+  background-color: rgb(var(--v-theme-surface));
+  color: rgb(var(--v-theme-on-surface));
+}
+.ops-icon-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.ops-icon-btn svg {
+  width: 1.25rem;
+  height: 1.25rem;
+  fill: currentColor;
+}
+
+/* KPI Strip */
+.kpi-strip {
+  background-color: rgb(var(--v-theme-surface));
   border-radius: 12px;
-  border: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
-  background: rgba(var(--v-theme-surface-variant), 0.18);
-  border-left: 4px solid rgb(var(--v-theme-secondary));
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  border: 1px solid rgba(var(--v-theme-on-surface), 0.12);
+  display: flex;
+  margin-bottom: 1.5rem;
+  overflow: hidden;
 }
 
-.timeline-entry:hover {
-  transform: translateX(2px);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+.kpi-cluster {
+  display: flex;
+  padding: 1.25rem;
+  gap: 2rem;
 }
 
-.timeline-entry--success {
-  border-left-color: rgb(var(--v-theme-success));
+.kpi-cluster.volume {
+  flex: 0 0 auto;
+  background-color: rgba(var(--v-theme-primary), 0.05);
 }
 
-.timeline-entry--not_modified {
-  border-left-color: rgb(var(--v-theme-secondary));
+.kpi-cluster.health {
+  flex: 1 1 auto;
 }
 
-.timeline-entry--conflict {
-  border-left-color: rgb(var(--v-theme-warning));
+.kpi-divider {
+  width: 1px;
+  background-color: rgba(var(--v-theme-on-surface), 0.12);
+  margin: 1.25rem 0;
 }
 
-.timeline-entry--error {
-  border-left-color: rgb(var(--v-theme-error));
-}
-
-.timeline-entry--not_found {
-  border-left-color: rgb(var(--v-theme-on-surface));
-  opacity: 0.95;
-}
-
-.timeline-entry__rail {
+.kpi-item {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  padding-top: 2px;
+  gap: 0.25rem;
 }
 
-.timeline-entry__icon {
-  width: 36px;
-  height: 36px;
+.kpi-label {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: rgba(var(--v-theme-on-surface), 0.7);
+  font-weight: 600;
+}
+
+.kpi-value {
+  font-size: 1.5rem;
+  font-weight: 500;
+  line-height: 1;
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+
+.kpi-sub {
+  font-size: 0.8125rem;
+  color: rgba(var(--v-theme-on-surface), 0.5);
+  font-weight: 400;
+}
+
+.kpi-item.warn .kpi-value { color: rgb(var(--v-theme-warning)); }
+.kpi-item.err .kpi-value { color: rgb(var(--v-theme-error)); }
+
+/* Unified Toolbar */
+.toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid rgba(var(--v-theme-on-surface), 0.05);
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.view-controls {
+  display: flex;
+  gap: 1rem;
+}
+
+.view-controls svg {
+  width: 1.25rem;
+  height: 1.25rem;
+  fill: currentColor;
+}
+
+.ops-seg-btn svg {
+  width: 18px;
+  height: 18px;
+  display: block;
+}
+
+.ops-seg-btn.active {
+  background-color: rgba(255,255,255,0.1) !important;
+  color: rgb(var(--v-theme-on-surface)) !important;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+}
+
+/* Filters */
+.filters {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.filter-select-wrapper, .filter-input-wrapper {
+  position: relative;
+  background-color: rgb(var(--v-theme-surface));
+  border: 1px solid rgba(var(--v-theme-on-surface), 0.12);
+  border-radius: 16px;
+  display: flex;
+  align-items: center;
+  transition: border-color 0.2s;
+}
+
+.filter-select-wrapper:hover, .filter-input-wrapper:hover, .filter-input-wrapper:focus-within {
+  border-color: rgba(var(--v-theme-on-surface), 0.5);
+}
+
+.filter-select {
+  appearance: none;
+  background: transparent;
+  border: none;
+  color: rgba(var(--v-theme-on-surface), 0.7);
+  padding: 0.375rem 2rem 0.375rem 0.75rem;
+  font-size: 0.8125rem;
+  cursor: pointer;
+  outline: none;
+}
+.filter-select option {
+  background: rgb(var(--v-theme-surface));
+  color: rgb(var(--v-theme-on-surface));
+}
+
+.select-icon {
+  position: absolute;
+  right: 0.5rem;
+  width: 1.25rem;
+  height: 1.25rem;
+  fill: rgba(var(--v-theme-on-surface), 0.7);
+  pointer-events: none;
+}
+
+.filter-input {
+  background: transparent;
+  border: none;
+  color: rgb(var(--v-theme-on-surface));
+  padding: 0.375rem 2rem 0.375rem 0.75rem;
+  font-size: 0.8125rem;
+  outline: none;
+  width: 140px;
+}
+.filter-input::placeholder { color: rgba(var(--v-theme-on-surface), 0.5); }
+
+.clear-input {
+  position: absolute;
+  right: 0.25rem;
+  background: transparent;
+  border: none;
+  color: rgba(var(--v-theme-on-surface), 0.5);
+  cursor: pointer;
+  padding: 0.25rem;
+  display: flex;
+}
+.clear-input:hover { color: rgb(var(--v-theme-on-surface)); }
+.clear-input svg { width: 1rem; height: 1rem; fill: currentColor; }
+
+/* Timeline */
+.timeline {
+  position: relative;
+  padding-left: 2rem;
+  margin-top: 1rem;
+}
+
+.timeline::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 11px;
+  width: 2px;
+  background-color: rgba(var(--v-theme-on-surface), 0.12);
+  z-index: 0;
+}
+
+.timeline-header {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: rgba(var(--v-theme-on-surface), 0.5);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  margin: 2rem 0 1rem -2rem;
+  padding-left: 2rem;
+  position: relative;
+}
+.timeline-header:first-child { margin-top: 0; }
+
+.timeline-header::before {
+  content: '';
+  position: absolute;
+  left: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: rgb(var(--v-theme-background));
+  border: 2px solid rgba(var(--v-theme-on-surface), 0.12);
+  z-index: 1;
+}
+
+.tl-item {
+  position: relative;
+  background-color: rgb(var(--v-theme-surface));
+  border: 1px solid rgba(var(--v-theme-on-surface), 0.12);
+  border-radius: 12px;
+  padding: 1rem;
+  margin-bottom: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+  border-left: 3px solid transparent;
+}
+/* Subtle on-surface wash — works in dark (slight lift) and light (slight dim) */
+.tl-item:hover {
+  background-color: color-mix(
+    in srgb,
+    rgb(var(--v-theme-on-surface)) 5%,
+    rgb(var(--v-theme-surface))
+  );
+  border-color: rgba(var(--v-theme-on-surface), 0.16);
+}
+
+.tl-item.success { border-left-color: rgb(var(--v-theme-success)); }
+.tl-item.not_modified { border-left-color: rgba(var(--v-theme-on-surface), 0.5); }
+.tl-item.conflict { border-left-color: rgb(var(--v-theme-warning)); }
+.tl-item.error { border-left-color: rgb(var(--v-theme-error)); }
+
+.tl-icon {
+  position: absolute;
+  left: -2rem;
+  top: 1.25rem;
+  width: 24px;
+  height: 24px;
+  background-color: rgb(var(--v-theme-background));
+  border: 2px solid rgb(var(--v-theme-surface-variant));
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
-  flex-shrink: 0;
-}
-
-.timeline-entry__icon--pull {
-  background: rgba(var(--v-theme-info), 0.18);
-  color: rgb(var(--v-theme-info));
-}
-
-.timeline-entry__icon--push {
-  background: rgba(var(--v-theme-primary), 0.18);
-  color: rgb(var(--v-theme-primary));
-}
-
-.timeline-entry__icon--key {
-  background: rgba(var(--v-theme-secondary), 0.18);
-  color: rgb(var(--v-theme-secondary));
-}
-
-.key-timeline-entry {
-  border-left-color: rgb(var(--v-theme-secondary));
-}
-
-.timeline-entry__body {
-  flex: 1;
-  min-width: 0;
-}
-
-.timeline-entry__top {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.timeline-entry__meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 14px;
-}
-
-.timeline-entry__meta-item {
-  display: inline-flex;
-  align-items: center;
-  font-size: 0.75rem;
+  z-index: 1;
   color: rgba(var(--v-theme-on-surface), 0.7);
-  min-width: 0;
+}
+.tl-icon svg { width: 0.875rem; height: 0.875rem; fill: currentColor; }
+.tl-icon.pull { transform: rotate(90deg); }
+.tl-icon.push { transform: rotate(-90deg); }
+
+.tl-main {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
 }
 
-.timeline-entry__error {
+.tl-title {
+  font-size: 0.9375rem;
+  font-weight: 500;
   display: flex;
-  align-items: flex-start;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.tl-action { color: rgba(var(--v-theme-on-surface), 0.7); font-weight: 400; }
+.tl-key { color: rgb(var(--v-theme-secondary)); font-family: monospace; }
+.tl-device { color: rgba(var(--v-theme-on-surface), 0.7); font-size: 0.8125rem; }
+
+.tl-meta-right {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 0.8125rem;
+  color: rgba(var(--v-theme-on-surface), 0.5);
+  white-space: nowrap;
+}
+
+.status-badge {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  padding: 0.125rem 0.375rem;
+  border-radius: 4px;
+  text-transform: uppercase;
+}
+.status-badge.success { background: rgba(var(--v-theme-success), 0.1); color: rgb(var(--v-theme-success)); }
+.status-badge.not_modified { background: rgb(var(--v-theme-surface-variant)); color: rgba(var(--v-theme-on-surface), 0.7); }
+.status-badge.conflict { background: rgba(var(--v-theme-warning), 0.1); color: rgb(var(--v-theme-warning)); }
+.status-badge.error { background: rgba(var(--v-theme-error), 0.1); color: rgb(var(--v-theme-error)); }
+
+.tl-details {
+  font-size: 0.8125rem;
+  color: rgba(var(--v-theme-on-surface), 0.7);
+  display: flex;
+  gap: 1rem;
+}
+.tl-detail-item {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+.tl-detail-item svg { width: 1.125rem; height: 1.125rem; fill: currentColor; }
+
+.tl-error-msg {
+  margin-top: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  background: rgba(var(--v-theme-error), 0.05);
+  border-left: 2px solid rgb(var(--v-theme-error));
+  border-radius: 0 4px 4px 0;
+  font-size: 0.8125rem;
+  font-family: monospace;
   color: rgb(var(--v-theme-error));
-  word-break: break-word;
+  word-break: break-all;
+}
+
+/* Key Grid */
+.key-grid {
+  display: grid;
+  gap: 1rem;
+}
+
+.key-card {
+  background-color: rgb(var(--v-theme-surface));
+  border: 1px solid rgba(var(--v-theme-on-surface), 0.12);
+  border-radius: 12px;
+  padding: 1.25rem;
+  display: flex;
+  align-items: center;
+  gap: 2rem;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+.key-card:hover {
+  background-color: color-mix(
+    in srgb,
+    rgb(var(--v-theme-on-surface)) 5%,
+    rgb(var(--v-theme-surface))
+  );
+  border-color: rgba(var(--v-theme-on-surface), 0.16);
+}
+
+.key-info {
+  flex: 1;
+  min-width: 200px;
+}
+.key-name {
+  font-family: monospace;
+  color: rgb(var(--v-theme-secondary));
+  font-size: 1rem;
+  font-weight: 600;
+  margin: 0 0 0.5rem 0;
+}
+
+.key-bytes-meta {
+  display: flex;
+  align-items: center;
+}
+.text-xs { font-size: 0.75rem; }
+.text-pull { color: rgb(var(--v-theme-primary)); }
+.text-push { color: rgb(var(--v-theme-secondary)); }
+.text-muted { color: rgba(var(--v-theme-on-surface), 0.5); }
+
+.key-stats {
+  display: flex;
+  gap: 2rem;
+}
+
+.stat-mini {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 50px;
+}
+.stat-mini .lbl { font-size: 0.6875rem; color: rgba(var(--v-theme-on-surface), 0.5); text-transform: uppercase; }
+.stat-mini .val { font-size: 1.125rem; font-weight: 500; }
+
+.spark-bar {
+  width: 100px;
+  height: 6px;
+  background: rgba(var(--v-theme-on-surface), 0.12);
+  border-radius: 3px;
+  overflow: hidden;
+  display: flex;
+}
+.spark-pull { background: rgb(var(--v-theme-primary)); transition: width 0.3s ease; }
+.spark-push { background: rgb(var(--v-theme-secondary)); transition: width 0.3s ease; }
+
+.success-text { color: rgb(var(--v-theme-success)); }
+.warn-text { color: rgb(var(--v-theme-warning)); }
+.err-text { color: rgb(var(--v-theme-error)); }
+
+/* Tables */
+.table-container {
+  overflow-x: auto;
+  background: rgb(var(--v-theme-surface));
+  border: 1px solid rgba(var(--v-theme-on-surface), 0.12);
+  border-radius: 12px;
+}
+.history-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+.history-table th {
+  text-align: left;
+  padding: 0.75rem 1rem;
+  font-weight: 600;
+  color: rgba(var(--v-theme-on-surface), 0.7);
+  border-bottom: 1px solid rgba(var(--v-theme-on-surface), 0.12);
+  background: rgb(var(--v-theme-surface-variant));
+}
+.history-table td {
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid rgba(var(--v-theme-on-surface), 0.05);
+}
+.history-table tbody tr:hover {
+  background: color-mix(
+    in srgb,
+    rgb(var(--v-theme-on-surface)) 4%,
+    transparent
+  );
+}
+.history-table .text-right { text-align: right; }
+.history-table .text-nowrap { white-space: nowrap; }
+
+.chip {
+  display: inline-flex;
+  padding: 0.125rem 0.5rem;
+  border-radius: 12px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+.chip.pull { background: rgba(24, 103, 192, 0.2); color: rgb(var(--v-theme-primary)); }
+.chip.push { background: rgba(92, 187, 246, 0.2); color: rgb(var(--v-theme-secondary)); }
+
+.chip-tonal {
+  display: inline-flex;
+  padding: 0.125rem 0.5rem;
+  border-radius: 4px;
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+.chip-tonal.success { background: rgba(var(--v-theme-success), 0.1); color: rgb(var(--v-theme-success)); }
+.chip-tonal.not_modified { background: rgb(var(--v-theme-surface-variant)); color: rgba(var(--v-theme-on-surface), 0.7); }
+.chip-tonal.conflict { background: rgba(var(--v-theme-warning), 0.1); color: rgb(var(--v-theme-warning)); }
+.chip-tonal.error { background: rgba(var(--v-theme-error), 0.1); color: rgb(var(--v-theme-error)); }
+
+/* Utilities */
+.panel-msg {
+  text-align: center;
+  padding: 3rem;
+  color: rgba(var(--v-theme-on-surface), 0.5);
+  font-size: 0.9375rem;
+}
+.font-mono { font-family: monospace; }
+.mt-2 { margin-top: 0.5rem; }
+.mt-4 { margin-top: 1rem; }
+.mx-2 { margin-left: 0.5rem; margin-right: 0.5rem; }
+
+/* Pagination */
+.pagination-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.5rem 1rem;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+.pagination-info { font-size: 0.8125rem; color: rgba(var(--v-theme-on-surface), 0.5); }
+.pagination-controls { display: flex; align-items: center; gap: 0.5rem; }
+.page-num { font-size: 0.875rem; font-weight: 500; min-width: 2rem; text-align: center; }
+
+/* Responsive */
+@media (max-width: 768px) {
+  .kpi-strip { flex-direction: column; }
+  .kpi-divider { width: auto; height: 1px; margin: 0 1.25rem; }
+  .kpi-cluster { flex-wrap: wrap; gap: 1rem; }
+  .kpi-item { flex: 1 1 40%; }
+  
+  .toolbar { flex-direction: column; align-items: flex-start; }
+  .filters { flex-wrap: wrap; width: 100%; }
+  .filter-select-wrapper { flex: 1 1 calc(50% - 0.5rem); min-width: 140px; }
+  .filter-input-wrapper { flex: 1 1 100%; width: 100%; }
+  .filter-input { width: 100%; }
+  
+  .view-controls { width: 100%; justify-content: space-between; }
+  
+  .tl-main { flex-direction: column; gap: 0.5rem; }
+  .key-card { flex-direction: column; align-items: flex-start; gap: 1rem; }
+  .key-stats { flex-wrap: wrap; gap: 1rem; width: 100%; justify-content: space-between; }
 }
 </style>

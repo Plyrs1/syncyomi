@@ -5,3 +5,5 @@
 @layer vuetify-core, theme, base, vuetify-components, vuetify-overrides, components,
   vuetify-utilities, utilities, vuetify-final;
 @import "tailwindcss";
+@import "./styles/ops-console.css";
+@import "./styles/ops-settings.css";

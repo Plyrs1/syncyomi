@@ -1,127 +1,105 @@
 <template>
-  <v-card :loading="isLoading" variant="flat">
-    <v-card-title>Logs</v-card-title>
-    <v-card-subtitle class="mb-3"> Set Log Level.</v-card-subtitle>
-
-    <template #loader>
-      <v-progress-linear
-        :active="isLoading"
-        color="primary"
-        height="4"
-        indeterminate
-      ></v-progress-linear>
-    </template>
-    <v-divider></v-divider>
-
-    <div v-if="!isLoading">
-      <v-card-item>
-        <v-row>
-          <v-col cols="12">
-            <v-row>
-              <v-col class="text-title-large font-weight-bold"> Path:</v-col>
-              <v-col class="d-flex justify-end text-title-large">
-                <v-chip
-                  :color="data?.log_path ? 'primary' : ''"
-                  class="mx-1"
-                  variant="tonal"
-                >
-                  <span>{{ data?.log_path || `No Path!` }} </span>
-                </v-chip>
-              </v-col>
-            </v-row>
-          </v-col>
-        </v-row>
-      </v-card-item>
-      <v-divider></v-divider>
-
-      <v-card-item>
-        <v-row>
-          <v-col cols="12">
-            <v-row>
-              <v-col class="text-title-large font-weight-bold"> Level:</v-col>
-              <v-col class="d-flex justify-end text-title-large">
-                <v-select
-                  :model-value="data?.log_level"
-                  :items="LogLevelOptions"
-                  color="primary"
-                  label="Log Level"
-                  variant="underlined"
-                  @update:model-value="setLogLevelUpdateMutation.mutate($event)"
-                ></v-select>
-              </v-col>
-            </v-row>
-          </v-col>
-        </v-row>
-      </v-card-item>
-      <v-divider></v-divider>
-
-      <v-card-item>
-        <v-row>
-          <v-col cols="12">
-            <v-row>
-              <v-col class="text-title-large font-weight-bold"> Max Size:</v-col>
-              <v-col class="d-flex justify-end text-title-large">
-                <v-chip :color="data?.log_max_size ? '' : ''" variant="tonal">
-                  <span>{{ data?.log_max_size }} MB </span>
-                </v-chip>
-              </v-col>
-            </v-row>
-          </v-col>
-        </v-row>
-      </v-card-item>
-      <v-divider></v-divider>
-
-      <v-card-item>
-        <v-row>
-          <v-col cols="12">
-            <v-row>
-              <v-col class="text-title-large font-weight-bold"> Max Backups:</v-col>
-              <v-col class="d-flex justify-end text-title-large">
-                <v-chip
-                  :color="data?.log_max_backups ? '' : ''"
-                  variant="tonal"
-                >
-                  <span>{{ data?.log_max_backups }}</span>
-                </v-chip>
-              </v-col>
-            </v-row>
-          </v-col>
-        </v-row>
-      </v-card-item>
-      <v-divider></v-divider>
-
-      <v-table>
-        <thead>
-          <tr>
-            <th class="text-left">Log File</th>
-            <th class="text-left">Size</th>
-            <th class="text-left">Last Modified At</th>
-          </tr>
-        </thead>
-        <tbody v-if="logFiles?.files">
-          <tr v-for="item in logFiles.files" :key="item.filename">
-            <td>{{ item.filename }}</td>
-            <td>{{ item.size }}</td>
-            <td>{{ simplifyDate(item.updated_at) }}</td>
-            <td>
-              <v-icon @click="downloadLogFile(item.filename)"
-                >mdi-download
-              </v-icon>
-            </td>
-          </tr>
-        </tbody>
-      </v-table>
+  <div>
+    <div class="ops-panel-header">
+      <h2 class="ops-panel-title">Log Configuration</h2>
     </div>
 
+    <div v-if="isLoading" class="d-flex justify-center my-4">
+      <v-progress-circular indeterminate color="primary"></v-progress-circular>
+    </div>
+
+    <div v-else-if="data">
+      <!-- Group: Runtime Output -->
+      <div class="ops-setting-group">
+        <div class="ops-group-title">Runtime Output</div>
+        <div class="ops-card">
+          <div class="ops-card-row">
+            <div class="ops-row-info">
+              <span class="ops-row-label">Log Level</span>
+              <span class="ops-row-desc">Minimum severity level to write to disk and stdout. Debug is verbose.</span>
+            </div>
+            <div class="ops-input-select">
+              <v-select
+                :model-value="data.log_level"
+                :items="LogLevelOptions"
+                variant="outlined"
+                density="compact"
+                hide-details
+                @update:model-value="setLogLevelUpdateMutation.mutate($event)"
+              ></v-select>
+            </div>
+          </div>
+          <div class="ops-card-row">
+            <div class="ops-row-info">
+              <span class="ops-row-label">Log File Path</span>
+            </div>
+            <span class="ops-row-val-readonly">{{ data.log_path || 'N/A' }}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Group: Rotation Policy -->
+      <div class="ops-setting-group">
+        <div class="ops-group-title">Rotation Policy</div>
+        <div class="ops-card">
+          <div class="ops-card-row">
+            <div class="ops-row-info">
+              <span class="ops-row-label">Max File Size</span>
+            </div>
+            <span class="ops-row-val-readonly">{{ data.log_max_size }} MB</span>
+          </div>
+          <div class="ops-card-row">
+            <div class="ops-row-info">
+              <span class="ops-row-label">Max Backups</span>
+            </div>
+            <span class="ops-row-val-readonly">{{ data.log_max_backups }} files</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Group: Archived Logs -->
+      <div class="ops-setting-group">
+        <div class="ops-group-title">Archived Logs</div>
+        <div class="ops-card">
+          <table class="ops-simple-table">
+            <thead>
+              <tr>
+                <th>Filename</th>
+                <th>Size</th>
+                <th>Last Modified</th>
+                <th style="width: 50px;"></th>
+              </tr>
+            </thead>
+            <tbody v-if="logFiles?.files && logFiles.files.length > 0">
+              <tr v-for="item in logFiles.files" :key="item.filename">
+                <td>{{ item.filename }}</td>
+                <td>{{ item.size }}</td>
+                <td>{{ simplifyDate(item.updated_at) }}</td>
+                <td>
+                  <v-btn icon="mdi-download" variant="text" density="comfortable" color="primary" @click="downloadLogFile(item.filename)"></v-btn>
+                </td>
+              </tr>
+            </tbody>
+            <tbody v-else>
+              <tr>
+                <td colspan="4" class="text-center" style="padding: 2rem;">No log files found.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Feedback Snackbar -->
     <v-snackbar
       v-model="snackbarVisible"
       :color="snackbarColor"
-      :timeout="800"
+      :timeout="3000"
       variant="elevated"
     >
       {{ snackbarMessage }}
     </v-snackbar>
-  </v-card>
+  </div>
 </template>
 
 <script lang="ts" setup>
@@ -183,6 +161,8 @@ const setLogLevelUpdateMutation = useMutation({
     }),
   onSuccess: () => {
     queryClient.invalidateQueries({ queryKey: ["config"] });
+    snackbarMessage.value = "Log level updated successfully!";
+    snackbarColor.value = "success";
     snackbarVisible.value = true;
   },
   onError: () => {
@@ -210,5 +190,3 @@ const downloadLogFile = async (filename: string) => {
   }
 };
 </script>
-
-<style scoped></style>

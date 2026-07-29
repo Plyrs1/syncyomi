@@ -1,7 +1,5 @@
 <template>
-  <v-container>
-    <Dashboard />
-  </v-container>
+  <Dashboard />
 </template>
 
 <script lang="ts" setup>

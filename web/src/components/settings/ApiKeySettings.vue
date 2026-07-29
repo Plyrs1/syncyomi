@@ -1,67 +1,66 @@
 <template>
-  <v-card :loading="isLoading" variant="flat">
-    <v-card-title class="d-flex align-center">
-      API Keys
-      <v-spacer></v-spacer>
+  <div>
+    <div class="ops-panel-header">
+      <h2 class="ops-panel-title">API Keys</h2>
       <AddApiKey />
-    </v-card-title>
-    <v-card-subtitle class="mb-3"> Manage API Keys.</v-card-subtitle>
-
-    <template #loader>
-      <v-progress-linear
-        :active="isLoading"
-        color="primary"
-        height="4"
-        indeterminate
-      ></v-progress-linear>
-    </template>
-    <v-divider></v-divider>
-
-    <div v-if="!isLoading">
-      <v-card-item v-if="dataTableComputed.length <= 0">
-        <h3 class="text-center">No Api keys!</h3>
-      </v-card-item>
-
-      <v-table v-if="data && dataTableComputed.length > 0">
-        <thead>
-          <tr>
-            <th class="text-left">Name</th>
-            <th class="text-left">Key</th>
-          </tr>
-        </thead>
-        <tbody v-if="data && dataTableComputed.length > 0">
-          <tr v-for="(item, index) in dataTableComputed" :key="index">
-            <td>{{ item.name }}</td>
-            <td>
-              <v-text-field
-                variant="underlined"
-                :model-value="item.key"
-                :readonly="true"
-                :type="showPassword[index] ? 'text' : 'password'"
-              >
-                <template #append-inner>
-                  <v-icon class="mr-2" @click="togglePasswordVisibility(index)">
-                    mdi-eye{{ showPassword[index] ? "-off" : "" }}
-                  </v-icon>
-                  <v-icon class="mr-2" @click="showQrCode(item.key)">
-                    mdi-qrcode
-                  </v-icon>
-                  <v-icon @click="copyToClipboard(item.key)">
-                    mdi-content-copy
-                  </v-icon>
-                </template>
-                <template #append>
-                  <v-icon @click="showDeleteConfirmation(item.key)"
-                    >mdi-file-document-remove
-                  </v-icon>
-                </template>
-              </v-text-field>
-            </td>
-          </tr>
-        </tbody>
-      </v-table>
     </div>
 
+    <div v-if="isLoading" class="d-flex justify-center my-4">
+      <v-progress-circular indeterminate color="primary"></v-progress-circular>
+    </div>
+
+    <div v-else-if="dataTableComputed.length === 0" class="ops-empty-state">
+      <v-icon size="64" color="rgba(var(--v-theme-on-surface), 0.3)">mdi-key-outline</v-icon>
+      <div>
+        <h3 class="mb-2" style="color: rgb(var(--v-theme-on-surface));">No API keys found</h3>
+        <p>Generate a key to authenticate external clients with SyncYomi.</p>
+      </div>
+    </div>
+
+    <div v-else>
+      <div v-for="(item, index) in dataTableComputed" :key="index" class="ops-item-card">
+        <div class="ops-item-main">
+          <div class="ops-item-name">{{ item.name }}</div>
+          <div class="ops-item-meta">
+            <span class="ops-masked-key">
+              {{ showPassword[index] ? item.key : 'sym_••••••••••••••••' }}
+            </span>
+          </div>
+        </div>
+        <div class="ops-actions-group d-flex gap-2">
+          <v-btn
+            :icon="showPassword[index] ? 'mdi-eye-off' : 'mdi-eye'"
+            variant="text"
+            density="comfortable"
+            color="medium-emphasis"
+            @click="togglePasswordVisibility(index)"
+          ></v-btn>
+          <v-btn
+            icon="mdi-content-copy"
+            variant="text"
+            density="comfortable"
+            color="medium-emphasis"
+            @click="copyToClipboard(item.key)"
+          ></v-btn>
+          <v-btn
+            icon="mdi-qrcode"
+            variant="text"
+            density="comfortable"
+            color="medium-emphasis"
+            @click="showQrCode(item.key)"
+          ></v-btn>
+          <v-btn
+            icon="mdi-delete"
+            variant="text"
+            density="comfortable"
+            color="error"
+            @click="showDeleteConfirmation(item.name)"
+          ></v-btn>
+        </div>
+      </div>
+    </div>
+
+    <!-- Feedback Snackbar -->
     <v-snackbar
       v-model="snackbarVisible"
       :color="snackbarColor"
@@ -75,12 +74,12 @@
 
     <confirmation-modal
       ref="deleteConfirmationModal"
-      title="Delete Api Key"
-      message="Are you sure you want to delete this Api key?"
+      title="Delete API Key"
+      message="Are you sure you want to delete this API key? Any clients using it will be disconnected."
       @confirmed="confirmedDeleteNotification"
       @canceled="canceledDeleteNotification"
     />
-  </v-card>
+  </div>
 </template>
 
 <script lang="ts" setup>
@@ -96,12 +95,10 @@ interface ShowPassword {
 }
 
 const snackbarVisible: Ref<boolean> = ref(false);
-const snackbarMessage: Ref<string> = ref("Config updated successfully!");
+const snackbarMessage: Ref<string> = ref("");
 const snackbarColor: Ref<string> = ref("success");
 const qrCodeModal = ref<InstanceType<typeof QrCodeModal> | null>(null);
-const deleteConfirmationModal = ref<InstanceType<typeof ConfirmationModal> | null>(
-  null
-);
+const deleteConfirmationModal = ref<InstanceType<typeof ConfirmationModal> | null>(null);
 const selectedApiKey: Ref<string> = ref("");
 const showPassword: ShowPassword = reactive({});
 
@@ -147,8 +144,8 @@ const togglePasswordVisibility = (index: number) => {
   showPassword[index] = !showPassword[index];
 };
 
-const showDeleteConfirmation = (key: string) => {
-  selectedApiKey.value = key;
+const showDeleteConfirmation = (name: string) => {
+  selectedApiKey.value = name;
   deleteConfirmationModal.value?.showModal();
 };
 
@@ -162,7 +159,7 @@ const canceledDeleteNotification = () => {
 
 const showQrCode = (key: string) => {
   qrCodeModal.value?.showModal(key);
-}
+};
 
 const dataTableComputed = computed(() => {
   if (data.value && data.value.length > 0) {
@@ -180,6 +177,7 @@ const copyToClipboard = async (text: string) => {
     await navigator.clipboard.writeText(text);
     snackbarVisible.value = true;
     snackbarMessage.value = "Copied to clipboard!";
+    snackbarColor.value = "success";
   } catch (err) {
     snackbarVisible.value = true;
     snackbarMessage.value = "Error copying to clipboard!";
@@ -188,5 +186,3 @@ const copyToClipboard = async (text: string) => {
   }
 };
 </script>
-
-<style scoped></style>
