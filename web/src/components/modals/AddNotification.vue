@@ -50,15 +50,15 @@
 
             <!-- Events Section -->
             <div class="text-subtitle-2 font-weight-medium text-medium-emphasis text-uppercase tracking-wide mb-3 mt-6">Events</div>
-            <v-card variant="outlined" class="mb-4 rounded-lg border-opacity-25" color="surface-variant">
-              <v-list density="compact" bg-color="transparent" class="py-0">
+            <v-card variant="outlined" class="mb-4 rounded-lg border-opacity-25 event-list-card">
+              <v-list density="compact" bg-color="transparent" class="py-0 event-list">
                 <template v-for="(event, index) in EventOptions" :key="event.title">
                   <v-list-item class="px-4 py-2">
                     <template #prepend>
                       <v-checkbox-btn v-model="eventStates[event.value]" color="primary" density="compact" class="mr-3"></v-checkbox-btn>
                     </template>
-                    <v-list-item-title class="font-weight-medium text-body-2">{{ event.title }}</v-list-item-title>
-                    <v-list-item-subtitle class="text-caption opacity-70">{{ event.subtitle }}</v-list-item-subtitle>
+                    <v-list-item-title class="font-weight-medium text-body-2 event-title">{{ event.title }}</v-list-item-title>
+                    <v-list-item-subtitle class="text-caption event-subtitle">{{ event.subtitle }}</v-list-item-subtitle>
                   </v-list-item>
                   <v-divider v-if="index < EventOptions.length - 1" class="border-opacity-12"></v-divider>
                 </template>
@@ -390,5 +390,26 @@ const submit = async () => {
 <style scoped>
 .tracking-wide {
   letter-spacing: 0.05em !important;
+}
+
+.event-list-card {
+  background: color-mix(
+    in srgb,
+    rgb(var(--v-theme-on-surface)) 4%,
+    rgb(var(--v-theme-surface))
+  ) !important;
+  border-color: rgba(var(--v-theme-on-surface), 0.12) !important;
+}
+
+.event-list :deep(.v-list-item-title.event-title),
+.event-list :deep(.event-title) {
+  color: rgb(var(--v-theme-on-surface)) !important;
+  opacity: 1;
+}
+
+.event-list :deep(.v-list-item-subtitle.event-subtitle),
+.event-list :deep(.event-subtitle) {
+  color: rgba(var(--v-theme-on-surface), 0.65) !important;
+  opacity: 1;
 }
 </style>
