@@ -54,7 +54,15 @@ CREATE TABLE sync_data
     data_etag TEXT NOT NULL,
 
     FOREIGN KEY (user_api_key) REFERENCES api_key (key) ON DELETE CASCADE
-)
+);
+
+CREATE TABLE password_reset
+(
+    username   TEXT PRIMARY KEY,
+    code       TEXT NOT NULL,
+    expires_at TIMESTAMP NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
 `
 
 var sqliteMigrations = []string{
@@ -167,5 +175,14 @@ var sqliteMigrations = []string{
 	DROP TABLE IF EXISTS manga_data;
 	DROP TABLE IF EXISTS manga_sync;
 	DROP TABLE IF EXISTS sync_lock;
+`,
+	`
+	CREATE TABLE password_reset
+	(
+		username   TEXT PRIMARY KEY,
+		code       TEXT NOT NULL,
+		expires_at TIMESTAMP NOT NULL,
+		created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+	);
 `,
 }

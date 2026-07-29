@@ -93,6 +93,28 @@ paths:
           description: Unauthorized
         '500':
           description: Internal server error
+  /auth/password-reset:
+    post:
+      tags:
+        - Authentication
+      summary: Password reset
+      description: |
+        Username only issues a verification code (printed in the server console).
+        Username + code + password completes the reset and sets the new password.
+      operationId: resetPassword
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PasswordResetRequest'
+      responses:
+        '204':
+          description: Request processed successfully
+        '400':
+          description: Bad request (invalid input or reset code)
+        '500':
+          description: Internal server error
   /config:
     get:
       summary: Get server configuration
@@ -661,6 +683,19 @@ components:
       required:
         - username
         - password
+    PasswordResetRequest:
+      type: object
+      properties:
+        username:
+          type: string
+        code:
+          type: string
+          description: Optional. Required with password to complete the reset.
+        password:
+          type: string
+          description: Optional. Required with code to complete the reset.
+      required:
+        - username
     ConfigJson:
       type: object
       properties:

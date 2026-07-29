@@ -22,6 +22,8 @@ export async function HttpClient<T>(
     headers: {
       "Content-Type": "application/json",
     },
+    // Session cookie auth requires credentials on same-origin API calls.
+    credentials: "same-origin" as RequestCredentials,
     // NOTE: customConfig can override the above defined settings
     ...customConfig,
   } as RequestInit;
@@ -80,6 +82,11 @@ export const APIClient = {
         password: password,
       }),
     canOnboard: () => appClient.Get("api/auth/onboard"),
+    passwordReset: (data: {
+      username: string;
+      code?: string;
+      password?: string;
+    }) => appClient.Post("api/auth/password-reset", data),
   },
   apikeys: {
     getAll: () => appClient.Get<APIKey[]>("api/keys"),

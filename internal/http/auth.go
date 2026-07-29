@@ -3,17 +3,21 @@ package http
 import (
 	"context"
 	"encoding/json"
+	"errors"
+	"net/http"
+
+	"github.com/SyncYomi/SyncYomi/internal/auth"
 	"github.com/SyncYomi/SyncYomi/internal/domain"
 	"github.com/go-chi/chi/v5"
 	"github.com/gorilla/sessions"
 	"github.com/rs/zerolog"
-	"net/http"
 )
 
 type authService interface {
 	GetUserCount(ctx context.Context) (int, error)
 	Login(ctx context.Context, username, password string) (*domain.User, error)
 	CreateUser(ctx context.Context, username, password string) error
+	ResetPassword(ctx context.Context, req domain.PasswordResetRequest) error
 }
 
 type authHandler struct {
@@ -41,6 +45,7 @@ func (h authHandler) Routes(r chi.Router) {
 	r.Post("/onboard", h.onboard)
 	r.Get("/onboard", h.canOnboard)
 	r.Get("/validate", h.validate)
+	r.Post("/password-reset", h.passwordReset)
 }
 
 func (h authHandler) login(w http.ResponseWriter, r *http.Request) {
@@ -162,6 +167,31 @@ func (h authHandler) validate(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// send empty response as ok
+	h.encoder.StatusResponse(ctx, w, nil, http.StatusNoContent)
+}
+
+func (h authHandler) passwordReset(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+
+	var data domain.PasswordResetRequest
+	if err := json.NewDecoder(r.Body).Decode(&data); err != nil {
+		h.encoder.StatusResponse(ctx, w, nil, http.StatusBadRequest)
+		return
+	}
+
+	if err := h.service.ResetPassword(ctx, data); err != nil {
+		switch {
+		case errors.Is(err, auth.ErrEmptyUsername),
+			errors.Is(err, auth.ErrIncompleteReset),
+			errors.Is(err, auth.ErrInvalidReset):
+			h.encoder.StatusResponse(ctx, w, nil, http.StatusBadRequest)
+		default:
+			h.log.Error().Err(err).Msgf("Auth: password reset failed for username: [%s] ip: %s", data.Username, ReadUserIP(r))
+			h.encoder.StatusInternalError(w)
+		}
+		return
+	}
+
 	h.encoder.StatusResponse(ctx, w, nil, http.StatusNoContent)
 }
 

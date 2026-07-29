@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/SyncYomi/SyncYomi/internal/auth"
 	"github.com/SyncYomi/SyncYomi/internal/domain"
 	"github.com/go-chi/chi/v5"
 	"github.com/gorilla/sessions"
@@ -23,6 +24,7 @@ type mockAuthService struct {
 	loginUser    *domain.User
 	loginErr     error
 	createErr    error
+	resetErr     error
 }
 
 func (m *mockAuthService) GetUserCount(ctx context.Context) (int, error) {
@@ -41,6 +43,10 @@ func (m *mockAuthService) Login(ctx context.Context, username, password string) 
 
 func (m *mockAuthService) CreateUser(ctx context.Context, username, password string) error {
 	return m.createErr
+}
+
+func (m *mockAuthService) ResetPassword(ctx context.Context, req domain.PasswordResetRequest) error {
+	return m.resetErr
 }
 
 // newTestAuthRouter wires a real chi router around an authHandler, using the same
@@ -304,6 +310,54 @@ func TestAuthHandler_validate(t *testing.T) {
 	if rec.Code != http.StatusNoContent {
 		t.Errorf("validate() with session status = %v, want %v", rec.Code, http.StatusNoContent)
 	}
+}
+
+func TestAuthHandler_passwordReset(t *testing.T) {
+	cfg := &domain.Config{BaseURL: "/"}
+
+	t.Run("issue code success returns 204", func(t *testing.T) {
+		r, _ := newTestAuthRouter(cfg, &mockAuthService{})
+		req := httptest.NewRequest(http.MethodPost, "/password-reset", strings.NewReader(`{"username":"u"}`))
+		req.Header.Set("Content-Type", "application/json")
+		rec := httptest.NewRecorder()
+		r.ServeHTTP(rec, req)
+		if rec.Code != http.StatusNoContent {
+			t.Errorf("expected 204, got %d", rec.Code)
+		}
+	})
+
+	t.Run("complete reset success returns 204", func(t *testing.T) {
+		r, _ := newTestAuthRouter(cfg, &mockAuthService{})
+		req := httptest.NewRequest(http.MethodPost, "/password-reset", strings.NewReader(`{"username":"u","code":"123","password":"new"}`))
+		req.Header.Set("Content-Type", "application/json")
+		rec := httptest.NewRecorder()
+		r.ServeHTTP(rec, req)
+		if rec.Code != http.StatusNoContent {
+			t.Errorf("expected 204, got %d", rec.Code)
+		}
+	})
+
+	t.Run("client validation failure returns 400", func(t *testing.T) {
+		r, _ := newTestAuthRouter(cfg, &mockAuthService{resetErr: auth.ErrInvalidReset})
+		req := httptest.NewRequest(http.MethodPost, "/password-reset", strings.NewReader(`{"username":"u","code":"123","password":"new"}`))
+		req.Header.Set("Content-Type", "application/json")
+		rec := httptest.NewRecorder()
+		r.ServeHTTP(rec, req)
+		if rec.Code != http.StatusBadRequest {
+			t.Errorf("expected 400, got %d", rec.Code)
+		}
+	})
+
+	t.Run("internal failure returns 500", func(t *testing.T) {
+		r, _ := newTestAuthRouter(cfg, &mockAuthService{resetErr: errTest})
+		req := httptest.NewRequest(http.MethodPost, "/password-reset", strings.NewReader(`{"username":"u","code":"123","password":"new"}`))
+		req.Header.Set("Content-Type", "application/json")
+		rec := httptest.NewRecorder()
+		r.ServeHTTP(rec, req)
+		if rec.Code != http.StatusInternalServerError {
+			t.Errorf("expected 500, got %d", rec.Code)
+		}
+	})
 }
 
 func TestReadUserIP(t *testing.T) {

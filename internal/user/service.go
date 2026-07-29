@@ -10,6 +10,10 @@ type Service interface {
 	GetUserCount(ctx context.Context) (int, error)
 	FindByUsername(ctx context.Context, username string) (*domain.User, error)
 	CreateUser(ctx context.Context, user domain.User) error
+	UpdateUser(ctx context.Context, user domain.User) error
+	GetPasswordReset(ctx context.Context, username string) (*domain.PasswordResetCode, error)
+	UpsertPasswordReset(ctx context.Context, reset domain.PasswordResetCode) error
+	DeletePasswordReset(ctx context.Context, username string) error
 }
 
 type service struct {
@@ -27,12 +31,7 @@ func (s *service) GetUserCount(ctx context.Context) (int, error) {
 }
 
 func (s *service) FindByUsername(ctx context.Context, username string) (*domain.User, error) {
-	user, err := s.repo.FindByUsername(ctx, username)
-	if err != nil {
-		return nil, err
-	}
-
-	return user, nil
+	return s.repo.FindByUsername(ctx, username)
 }
 
 func (s *service) CreateUser(ctx context.Context, newUser domain.User) error {
@@ -46,4 +45,20 @@ func (s *service) CreateUser(ctx context.Context, newUser domain.User) error {
 	}
 
 	return s.repo.Store(ctx, newUser)
+}
+
+func (s *service) UpdateUser(ctx context.Context, user domain.User) error {
+	return s.repo.Update(ctx, user)
+}
+
+func (s *service) GetPasswordReset(ctx context.Context, username string) (*domain.PasswordResetCode, error) {
+	return s.repo.GetPasswordReset(ctx, username)
+}
+
+func (s *service) UpsertPasswordReset(ctx context.Context, reset domain.PasswordResetCode) error {
+	return s.repo.UpsertPasswordReset(ctx, reset)
+}
+
+func (s *service) DeletePasswordReset(ctx context.Context, username string) error {
+	return s.repo.DeletePasswordReset(ctx, username)
 }
