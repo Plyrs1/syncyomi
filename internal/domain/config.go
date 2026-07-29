@@ -20,6 +20,7 @@ type Config struct {
 	PostgresUser     string `toml:"postgresUser"`
 	PostgresPass     string `toml:"postgresPass"`
 	PostgresSslMode  string `toml:"postgresSslMode"`
+	SyncHistoryRetentionDays int `toml:"syncHistoryRetentionDays"`
 }
 
 type ConfigUpdate struct {
@@ -29,4 +30,5 @@ type ConfigUpdate struct {
 	LogPath         *string `json:"log_path,omitempty"`
 	BaseURL         *string `json:"base_url,omitempty"`
 	CheckForUpdates *bool   `json:"check_for_updates,omitempty"`
+	SyncHistoryRetentionDays *int `json:"sync_history_retention_days,omitempty"`
 }

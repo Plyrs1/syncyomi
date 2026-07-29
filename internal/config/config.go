@@ -137,6 +137,14 @@ sessionSecret = "{{ .sessionSecret }}"
 # terminates TLS but does not send that header.
 #
 #secureCookie = false
+
+# Sync History Retention Days
+#
+# Default: 30 (0 = forever)
+#
+# Optional
+#
+#syncHistoryRetentionDays = 30
 `
 
 func writeConfig(configPath string, configFile string) error {
@@ -263,6 +271,7 @@ func (c *AppConfig) defaults() {
 		PostgresUser:     "SyncYomi",
 		PostgresPass:     "SyncYomi",
 		PostgresSslMode:  "disable",
+		SyncHistoryRetentionDays: 30,
 	}
 }
 
@@ -321,6 +330,9 @@ func (c *AppConfig) DynamicReload(log logger.Logger) {
 		checkUpdates := viper.GetBool("checkForUpdates")
 		c.Config.CheckForUpdates = checkUpdates
 
+		syncHistoryRetentionDays := viper.GetInt("syncHistoryRetentionDays")
+		c.Config.SyncHistoryRetentionDays = syncHistoryRetentionDays
+
 		log.Debug().Msg("config file reloaded!")
 
 		c.m.Unlock()
@@ -352,9 +364,10 @@ func (c *AppConfig) UpdateConfig() error {
 func (c *AppConfig) processLines(lines []string) []string {
 	// keep track of not found values to append at bottom
 	var (
-		foundLineUpdate   = false
-		foundLineLogLevel = false
-		foundLineLogPath  = false
+		foundLineUpdate           = false
+		foundLineLogLevel         = false
+		foundLineLogPath          = false
+		foundLineHistoryRetention = false
 	)
 
 	for i, line := range lines {
@@ -374,6 +387,10 @@ func (c *AppConfig) processLines(lines []string) []string {
 				lines[i] = fmt.Sprintf("logPath = \"%s\"", c.Config.LogPath)
 			}
 			foundLineLogPath = true
+		}
+		if !foundLineHistoryRetention && strings.Contains(line, "syncHistoryRetentionDays =") {
+			lines[i] = fmt.Sprintf("syncHistoryRetentionDays = %d", c.Config.SyncHistoryRetentionDays)
+			foundLineHistoryRetention = true
 		}
 	}
 
@@ -404,6 +421,14 @@ func (c *AppConfig) processLines(lines []string) []string {
 		} else {
 			lines = append(lines, fmt.Sprintf(`logPath = "%s"`, c.Config.LogPath))
 		}
+	}
+
+	if !foundLineHistoryRetention {
+		lines = append(lines, "# Sync History Retention Days")
+		lines = append(lines, "#")
+		lines = append(lines, "# Default: 30 (0 = forever)")
+		lines = append(lines, "#")
+		lines = append(lines, fmt.Sprintf("syncHistoryRetentionDays = %d", c.Config.SyncHistoryRetentionDays))
 	}
 
 	return lines

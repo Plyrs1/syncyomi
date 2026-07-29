@@ -28,14 +28,21 @@ type Service interface {
 	SetSyncDataIfMatch(ctx context.Context, apiKey string, etag string, data []byte) (*string, error)
 	// ReportSyncEvent sends a device-reported sync event to the notification service.
 	ReportSyncEvent(ctx context.Context, apiKey string, event string, deviceName string, detailMessage string) error
+
+	RecordHistory(ctx context.Context, entry *domain.SyncHistoryEntry) error
+	RecordContentHistory(ctx context.Context, apiKey string, entry *domain.SyncHistoryEntry) error
+	ListHistory(ctx context.Context, params domain.SyncHistoryQueryParams) ([]domain.SyncHistoryEntry, int, error)
+	HistoryStats(ctx context.Context, params domain.SyncHistoryQueryParams) (*domain.SyncHistoryStats, error)
+	PurgeHistory(ctx context.Context, retentionDays int) error
 }
 
-func NewService(log logger.Logger, repo domain.SyncRepo, notificationSvc notification.Service, apiRepo domain.APIRepo) Service {
+func NewService(log logger.Logger, repo domain.SyncRepo, notificationSvc notification.Service, apiRepo domain.APIRepo, historyRepo domain.SyncHistoryRepo) Service {
 	return &service{
 		log:                 log.With().Str("module", "sync").Logger(),
 		repo:                repo,
 		notificationService: notificationSvc,
 		apiRepo:             apiRepo,
+		historyRepo:         historyRepo,
 	}
 }
 
@@ -44,6 +51,7 @@ type service struct {
 	repo                domain.SyncRepo
 	notificationService notification.Service
 	apiRepo             domain.APIRepo
+	historyRepo         domain.SyncHistoryRepo
 }
 
 // Get etag of sync data.
@@ -163,4 +171,34 @@ func (s service) buildSyncPayload(event domain.NotificationEvent, keyName string
 			Timestamp: ts,
 		}
 	}
+}
+
+func (s service) RecordHistory(ctx context.Context, entry *domain.SyncHistoryEntry) error {
+	return s.historyRepo.Store(ctx, entry)
+}
+
+func (s service) RecordContentHistory(ctx context.Context, apiKey string, entry *domain.SyncHistoryEntry) error {
+	keyName := ""
+	if key, err := s.apiRepo.Get(ctx, apiKey); err == nil && key != nil {
+		keyName = key.Name
+	}
+	entry.APIKeyName = keyName
+	return s.historyRepo.Store(ctx, entry)
+}
+
+func (s service) ListHistory(ctx context.Context, params domain.SyncHistoryQueryParams) ([]domain.SyncHistoryEntry, int, error) {
+	return s.historyRepo.List(ctx, params)
+}
+
+func (s service) HistoryStats(ctx context.Context, params domain.SyncHistoryQueryParams) (*domain.SyncHistoryStats, error) {
+	return s.historyRepo.Stats(ctx, params)
+}
+
+func (s service) PurgeHistory(ctx context.Context, retentionDays int) error {
+	if retentionDays <= 0 {
+		return nil
+	}
+	before := time.Now().AddDate(0, 0, -retentionDays)
+	_, err := s.historyRepo.DeleteOlderThan(ctx, before)
+	return err
 }

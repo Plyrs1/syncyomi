@@ -10,17 +10,18 @@ import (
 )
 
 type configJson struct {
-	Host            string `json:"host"`
-	Port            int    `json:"port"`
-	LogLevel        string `json:"log_level"`
-	LogPath         string `json:"log_path"`
-	LogMaxSize      int    `json:"log_max_size"`
-	LogMaxBackups   int    `json:"log_max_backups"`
-	BaseURL         string `json:"base_url"`
-	CheckForUpdates bool   `json:"check_for_updates"`
-	Version         string `json:"version"`
-	Commit          string `json:"commit"`
-	Date            string `json:"date"`
+	Host                     string `json:"host"`
+	Port                     int    `json:"port"`
+	LogLevel                 string `json:"log_level"`
+	LogPath                  string `json:"log_path"`
+	LogMaxSize               int    `json:"log_max_size"`
+	LogMaxBackups            int    `json:"log_max_backups"`
+	BaseURL                  string `json:"base_url"`
+	CheckForUpdates          bool   `json:"check_for_updates"`
+	SyncHistoryRetentionDays int    `json:"sync_history_retention_days"`
+	Version                  string `json:"version"`
+	Commit                   string `json:"commit"`
+	Date                     string `json:"date"`
 }
 
 type configHandler struct {
@@ -45,17 +46,18 @@ func (h configHandler) Routes(r chi.Router) {
 
 func (h configHandler) getConfig(w http.ResponseWriter, r *http.Request) {
 	conf := configJson{
-		Host:            h.cfg.Config.Host,
-		Port:            h.cfg.Config.Port,
-		LogLevel:        h.cfg.Config.LogLevel,
-		LogPath:         h.cfg.Config.LogPath,
-		LogMaxSize:      h.cfg.Config.LogMaxSize,
-		LogMaxBackups:   h.cfg.Config.LogMaxBackups,
-		BaseURL:         h.cfg.Config.BaseURL,
-		CheckForUpdates: h.cfg.Config.CheckForUpdates,
-		Version:         h.server.version,
-		Commit:          h.server.commit,
-		Date:            h.server.date,
+		Host:                     h.cfg.Config.Host,
+		Port:                     h.cfg.Config.Port,
+		LogLevel:                 h.cfg.Config.LogLevel,
+		LogPath:                  h.cfg.Config.LogPath,
+		LogMaxSize:               h.cfg.Config.LogMaxSize,
+		LogMaxBackups:            h.cfg.Config.LogMaxBackups,
+		BaseURL:                  h.cfg.Config.BaseURL,
+		CheckForUpdates:          h.cfg.Config.CheckForUpdates,
+		SyncHistoryRetentionDays: h.cfg.Config.SyncHistoryRetentionDays,
+		Version:                  h.server.version,
+		Commit:                   h.server.commit,
+		Date:                     h.server.date,
 	}
 
 	render.JSON(w, r, conf)
@@ -79,6 +81,17 @@ func (h configHandler) updateConfig(w http.ResponseWriter, r *http.Request) {
 
 	if data.LogPath != nil {
 		h.cfg.Config.LogPath = *data.LogPath
+	}
+
+	if data.SyncHistoryRetentionDays != nil {
+		if *data.SyncHistoryRetentionDays < 0 {
+			h.encoder.StatusResponse(r.Context(), w, errorResponse{
+				Message: "sync_history_retention_days must be non-negative",
+				Status:  http.StatusBadRequest,
+			}, http.StatusBadRequest)
+			return
+		}
+		h.cfg.Config.SyncHistoryRetentionDays = *data.SyncHistoryRetentionDays
 	}
 
 	if err := h.cfg.UpdateConfig(); err != nil {

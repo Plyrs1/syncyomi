@@ -9,6 +9,7 @@ interface Config {
   log_max_backups: number;
   base_url: string;
   check_for_updates: boolean;
+  sync_history_retention_days: number;
   version: string;
   commit: string;
   date: string;
@@ -21,6 +22,7 @@ interface ConfigUpdate {
   log_path?: string;
   base_url?: string;
   check_for_updates?: boolean;
+  sync_history_retention_days?: number;
 }
 
 interface LogFile {

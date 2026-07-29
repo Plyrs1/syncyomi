@@ -3,15 +3,15 @@ import { baseUrl } from "@/utils";
 import { useAuthStore } from "@/store/auth/authStore";
 
 const routes = [
-  // {
-  //   path: "/",
-  //   name: "Dashboard",
-  //   components: {
-  //     default: () => import("@/views/DashboardView.vue"),
-  //     navbar: () => import("@/layouts/default/Navbar.vue"),
-  //   },
-  //   meta: { requiresAuth: true },
-  // },
+  {
+    path: "/",
+    name: "Dashboard",
+    components: {
+      default: () => import("@/views/DashboardView.vue"),
+      navbar: () => import("@/layouts/default/Navbar.vue"),
+    },
+    meta: { requiresAuth: true },
+  },
 
   {
     path: "/login",
@@ -47,7 +47,7 @@ const routes = [
 
   {
     path: "/:catchAll(.*)",
-    redirect: "/settings",
+    redirect: "/",
   },
 ];
 
@@ -68,7 +68,7 @@ router.beforeEach((to, from, next) => {
     (to.name === "Login" || to.name === "Onboard")
   ) {
     // If the user is already authenticated and tries to access the login or onboard page, redirect to the dashboard.
-    next({ path: "/settings" });
+    next({ path: "/" });
   } else {
     // If none of the above conditions apply, proceed to the requested route.
     next();

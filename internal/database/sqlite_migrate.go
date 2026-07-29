@@ -54,7 +54,27 @@ CREATE TABLE sync_data
     data_etag TEXT NOT NULL,
 
     FOREIGN KEY (user_api_key) REFERENCES api_key (key) ON DELETE CASCADE
-)
+);
+
+CREATE TABLE sync_history (
+  id INTEGER PRIMARY KEY,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  direction TEXT NOT NULL,
+  api_key_name TEXT NOT NULL DEFAULT '',
+  result TEXT NOT NULL,
+  status_code INTEGER NOT NULL DEFAULT 0,
+  size_bytes INTEGER NOT NULL DEFAULT 0,
+  duration_ms INTEGER NOT NULL DEFAULT 0,
+  client_ip TEXT,
+  user_agent TEXT,
+  device_name TEXT,
+  error TEXT,
+  etag_result TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_sync_history_created_at ON sync_history(created_at);
+CREATE INDEX IF NOT EXISTS idx_sync_history_direction ON sync_history(direction);
+CREATE INDEX IF NOT EXISTS idx_sync_history_api_key_name ON sync_history(api_key_name);
+CREATE INDEX IF NOT EXISTS idx_sync_history_result ON sync_history(result);
 `
 
 var sqliteMigrations = []string{
@@ -168,4 +188,25 @@ var sqliteMigrations = []string{
 	DROP TABLE IF EXISTS manga_sync;
 	DROP TABLE IF EXISTS sync_lock;
 `,
+	`
+	CREATE TABLE sync_history (
+	  id INTEGER PRIMARY KEY,
+	  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+	  direction TEXT NOT NULL,
+	  api_key_name TEXT NOT NULL DEFAULT '',
+	  result TEXT NOT NULL,
+	  status_code INTEGER NOT NULL DEFAULT 0,
+	  size_bytes INTEGER NOT NULL DEFAULT 0,
+	  duration_ms INTEGER NOT NULL DEFAULT 0,
+	  client_ip TEXT,
+	  user_agent TEXT,
+	  device_name TEXT,
+	  error TEXT,
+	  etag_result TEXT
+	);
+	CREATE INDEX IF NOT EXISTS idx_sync_history_created_at ON sync_history(created_at);
+	CREATE INDEX IF NOT EXISTS idx_sync_history_direction ON sync_history(direction);
+	CREATE INDEX IF NOT EXISTS idx_sync_history_api_key_name ON sync_history(api_key_name);
+	CREATE INDEX IF NOT EXISTS idx_sync_history_result ON sync_history(result);
+	`,
 }

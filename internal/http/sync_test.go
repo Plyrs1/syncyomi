@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
+	"github.com/SyncYomi/SyncYomi/internal/domain"
 	"github.com/SyncYomi/SyncYomi/internal/sync"
 	"github.com/go-chi/chi/v5"
 )
@@ -23,6 +24,13 @@ type mockSyncService struct {
 	setDataIfMatchErr  error
 	setDataIfMatchEtag *string
 	reportEventErr     error
+
+	listHistoryEntries []domain.SyncHistoryEntry
+	listHistoryTotal   int
+	listHistoryErr     error
+
+	historyStats       *domain.SyncHistoryStats
+	historyStatsErr    error
 }
 
 func (m *mockSyncService) GetSyncDataETag(ctx context.Context, apiKey string) (*string, error) {
@@ -55,6 +63,32 @@ func (m *mockSyncService) SetSyncDataIfMatch(ctx context.Context, apiKey string,
 
 func (m *mockSyncService) ReportSyncEvent(ctx context.Context, apiKey string, event string, deviceName string, detailMessage string) error {
 	return m.reportEventErr
+}
+
+func (m *mockSyncService) RecordHistory(ctx context.Context, entry *domain.SyncHistoryEntry) error {
+	return nil
+}
+
+func (m *mockSyncService) RecordContentHistory(ctx context.Context, apiKey string, entry *domain.SyncHistoryEntry) error {
+	return nil
+}
+
+func (m *mockSyncService) ListHistory(ctx context.Context, params domain.SyncHistoryQueryParams) ([]domain.SyncHistoryEntry, int, error) {
+	if m.listHistoryErr != nil {
+		return nil, 0, m.listHistoryErr
+	}
+	return m.listHistoryEntries, m.listHistoryTotal, nil
+}
+
+func (m *mockSyncService) HistoryStats(ctx context.Context, params domain.SyncHistoryQueryParams) (*domain.SyncHistoryStats, error) {
+	if m.historyStatsErr != nil {
+		return nil, m.historyStatsErr
+	}
+	return m.historyStats, nil
+}
+
+func (m *mockSyncService) PurgeHistory(ctx context.Context, retentionDays int) error {
+	return nil
 }
 
 func TestSyncHandler_getContent(t *testing.T) {
@@ -102,7 +136,7 @@ func TestSyncHandler_getContent(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			r := chi.NewRouter()
 			r.Route("/", func(r chi.Router) {
-				newSyncHandler(enc, tt.mock).Routes(r)
+				newSyncHandler(enc, tt.mock, &domain.Config{}).Routes(r)
 			})
 			req := httptest.NewRequest(http.MethodGet, "/content", nil)
 			req.Header.Set("X-API-Token", tt.apiKey)
@@ -165,7 +199,7 @@ func TestSyncHandler_putContent(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			r := chi.NewRouter()
 			r.Route("/", func(r chi.Router) {
-				newSyncHandler(enc, tt.mock).Routes(r)
+				newSyncHandler(enc, tt.mock, &domain.Config{}).Routes(r)
 			})
 			req := httptest.NewRequest(http.MethodPut, "/content", bytes.NewReader(tt.body))
 			req.Header.Set("X-API-Token", tt.apiKey)
@@ -264,7 +298,7 @@ func TestSyncHandler_reportEvent(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			r := chi.NewRouter()
 			r.Route("/", func(r chi.Router) {
-				newSyncHandler(enc, tt.mock).Routes(r)
+				newSyncHandler(enc, tt.mock, &domain.Config{}).Routes(r)
 			})
 			var bodyBytes []byte
 			switch b := tt.body.(type) {
@@ -294,6 +328,76 @@ func TestSyncHandler_reportEvent(t *testing.T) {
 				t.Errorf("body %q does not contain %q", rec.Body.String(), tt.wantBody)
 			}
 		})
+	}
+}
+
+func TestSyncHandler_getHistory(t *testing.T) {
+	enc := encoder{}
+	mockSvc := &mockSyncService{
+		listHistoryEntries: []domain.SyncHistoryEntry{
+			{
+				ID:         1,
+				Direction:  "pull",
+				APIKeyName: "test-key",
+				Result:     "success",
+				StatusCode: 200,
+			},
+		},
+		listHistoryTotal: 1,
+	}
+
+	r := chi.NewRouter()
+	r.Route("/", func(r chi.Router) {
+		newSyncHandler(enc, mockSvc, &domain.Config{}).Routes(r)
+	})
+
+	req := httptest.NewRequest(http.MethodGet, "/history?from=2026-07-29T00:00:00Z&to=2026-07-30T00:00:00Z&direction=pull&limit=10", nil)
+	rec := httptest.NewRecorder()
+	r.ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusOK {
+		t.Errorf("getHistory() status = %v, want %v", rec.Code, http.StatusOK)
+	}
+
+	var res map[string]interface{}
+	if err := json.Unmarshal(rec.Body.Bytes(), &res); err != nil {
+		t.Fatal(err)
+	}
+
+	if total, ok := res["total"].(float64); !ok || total != 1 {
+		t.Errorf("getHistory() total = %v, want 1", res["total"])
+	}
+}
+
+func TestSyncHandler_getStats(t *testing.T) {
+	enc := encoder{}
+	mockSvc := &mockSyncService{
+		historyStats: &domain.SyncHistoryStats{
+			TotalPulls: 10,
+			TotalPushes: 5,
+		},
+	}
+
+	r := chi.NewRouter()
+	r.Route("/", func(r chi.Router) {
+		newSyncHandler(enc, mockSvc, &domain.Config{}).Routes(r)
+	})
+
+	req := httptest.NewRequest(http.MethodGet, "/stats?from=2026-07-29T00:00:00Z&to=2026-07-30T00:00:00Z", nil)
+	rec := httptest.NewRecorder()
+	r.ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusOK {
+		t.Errorf("getStats() status = %v, want %v", rec.Code, http.StatusOK)
+	}
+
+	var res domain.SyncHistoryStats
+	if err := json.Unmarshal(rec.Body.Bytes(), &res); err != nil {
+		t.Fatal(err)
+	}
+
+	if res.TotalPulls != 10 || res.TotalPushes != 5 {
+		t.Errorf("getStats() pulls = %v, pushes = %v, want pulls=10, pushes=5", res.TotalPulls, res.TotalPushes)
 	}
 }
 

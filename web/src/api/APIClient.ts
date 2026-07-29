@@ -3,6 +3,7 @@ import { GithubRelease } from "@/types/Update";
 import { useAuthStore } from "@/store/auth/authStore";
 import router from "@/router";
 import { Notification } from "@/types/Notification";
+import { SyncHistoryQuery, SyncHistoryListResponse, SyncHistoryStats } from "@/types/SyncHistory";
 
 interface ConfigType {
   body?: BodyInit | Record<string, unknown> | unknown;
@@ -113,5 +114,35 @@ export const APIClient = {
     check: () => appClient.Get("api/updates/check"),
     getLatestRelease: () =>
       appClient.Get<GithubRelease | undefined>("api/updates/latest"),
+  },
+  sync: {
+    history: (params?: SyncHistoryQuery) => {
+      const searchParams = new URLSearchParams();
+      if (params) {
+        Object.entries(params).forEach(([key, value]) => {
+          if (value !== undefined && value !== "") {
+            searchParams.append(key, String(value));
+          }
+        });
+      }
+      const qs = searchParams.toString();
+      return appClient.Get<SyncHistoryListResponse>(
+        qs ? `api/sync/history?${qs}` : "api/sync/history"
+      );
+    },
+    stats: (params?: SyncHistoryQuery) => {
+      const searchParams = new URLSearchParams();
+      if (params) {
+        Object.entries(params).forEach(([key, value]) => {
+          if (value !== undefined && value !== "") {
+            searchParams.append(key, String(value));
+          }
+        });
+      }
+      const qs = searchParams.toString();
+      return appClient.Get<SyncHistoryStats>(
+        qs ? `api/sync/stats?${qs}` : "api/sync/stats"
+      );
+    },
   },
 };

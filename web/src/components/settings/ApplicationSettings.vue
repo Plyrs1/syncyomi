@@ -161,6 +161,43 @@
           <v-col cols="12">
             <v-row class="align-center">
               <v-col>
+                <span class="text-title-large font-weight-bold">Sync history retention</span>
+                <v-row>
+                  <v-col class="text-title-small">
+                    How long to keep sync history. 0 means keep forever.
+                  </v-col>
+                </v-row>
+              </v-col>
+              <v-col class="d-flex justify-end">
+                <div class="mr-1" style="min-width: 150px">
+                  <v-select
+                    :model-value="data?.sync_history_retention_days"
+                    :items="[
+                      { title: 'Forever', value: 0 },
+                      { title: '7 days', value: 7 },
+                      { title: '30 days', value: 30 },
+                      { title: '90 days', value: 90 }
+                    ]"
+                    hide-details
+                    variant="outlined"
+                    density="compact"
+                    @update:model-value="
+                      updateRetentionMutation.mutate($event)
+                    "
+                  ></v-select>
+                </div>
+              </v-col>
+            </v-row>
+          </v-col>
+        </v-row>
+      </v-card-item>
+      <v-divider></v-divider>
+
+      <v-card-item>
+        <v-row>
+          <v-col cols="12">
+            <v-row class="align-center">
+              <v-col>
                 <span class="text-title-large font-weight-bold">Theme</span>
                 <v-row>
                   <v-col class="text-title-small">
@@ -255,6 +292,24 @@ const toggleCheckUpdateMutation = useMutation({
   onSuccess: () => {
     queryClient.invalidateQueries({ queryKey: ["config"] });
     checkUpdateMutation.mutate();
+    snackbarVisible.value = true;
+  },
+  onError: () => {
+    snackbarVisible.value = true;
+    snackbarColor.value = "error";
+    snackbarMessage.value = "Error updating config!";
+  },
+});
+
+const updateRetentionMutation = useMutation({
+  mutationFn: (val: number) =>
+    APIClient.config.update({
+      sync_history_retention_days: val,
+    }),
+  onSuccess: () => {
+    queryClient.invalidateQueries({ queryKey: ["config"] });
+    snackbarMessage.value = "Retention updated successfully!";
+    snackbarColor.value = "success";
     snackbarVisible.value = true;
   },
   onError: () => {

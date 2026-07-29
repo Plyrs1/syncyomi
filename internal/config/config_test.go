@@ -35,6 +35,9 @@ func TestAppConfig_defaults(t *testing.T) {
 	if c.Config.DatabaseType != "sqlite" {
 		t.Errorf("defaults() DatabaseType = %q, want %q", c.Config.DatabaseType, "sqlite")
 	}
+	if c.Config.SyncHistoryRetentionDays != 30 {
+		t.Errorf("defaults() SyncHistoryRetentionDays = %d, want %d", c.Config.SyncHistoryRetentionDays, 30)
+	}
 }
 
 func TestAppConfig_processLines(t *testing.T) {
@@ -46,15 +49,15 @@ func TestAppConfig_processLines(t *testing.T) {
 	}{
 		{
 			name:   "append missing",
-			config: &domain.Config{CheckForUpdates: true, LogLevel: "TRACE"},
+			config: &domain.Config{CheckForUpdates: true, LogLevel: "TRACE", SyncHistoryRetentionDays: 30},
 			lines:  []string{},
-			want:   []string{"# Check for updates", "#", "checkForUpdates = true", "# Log level", "#", "# Default: \"DEBUG\"", "#", "# Options: \"ERROR\", \"DEBUG\", \"INFO\", \"WARN\", \"TRACE\"", "#", `logLevel = "TRACE"`, "# Log Path", "#", "# Optional", "#", "#logPath = \"\""},
+			want:   []string{"# Check for updates", "#", "checkForUpdates = true", "# Log level", "#", "# Default: \"DEBUG\"", "#", "# Options: \"ERROR\", \"DEBUG\", \"INFO\", \"WARN\", \"TRACE\"", "#", `logLevel = "TRACE"`, "# Log Path", "#", "# Optional", "#", "#logPath = \"\"", "# Sync History Retention Days", "#", "# Default: 30 (0 = forever)", "#", "syncHistoryRetentionDays = 30"},
 		},
 		{
 			name:   "update existing",
-			config: &domain.Config{CheckForUpdates: true, LogLevel: "TRACE"},
-			lines:  []string{"# Check for updates", "#", "checkForUpdates = false", "# Log level", "#", "# Default: \"DEBUG\"", "#", "# Options: \"ERROR\", \"DEBUG\", \"INFO\", \"WARN\", \"TRACE\"", "#", `logLevel = "TRACE"`, "# Log Path", "#", "# Optional", "#", "#logPath = \"\""},
-			want:   []string{"# Check for updates", "#", "checkForUpdates = true", "# Log level", "#", "# Default: \"DEBUG\"", "#", "# Options: \"ERROR\", \"DEBUG\", \"INFO\", \"WARN\", \"TRACE\"", "#", `logLevel = "TRACE"`, "# Log Path", "#", "# Optional", "#", "#logPath = \"\""},
+			config: &domain.Config{CheckForUpdates: true, LogLevel: "TRACE", SyncHistoryRetentionDays: 30},
+			lines:  []string{"# Check for updates", "#", "checkForUpdates = false", "# Log level", "#", "# Default: \"DEBUG\"", "#", "# Options: \"ERROR\", \"DEBUG\", \"INFO\", \"WARN\", \"TRACE\"", "#", `logLevel = "TRACE"`, "# Log Path", "#", "# Optional", "#", "#logPath = \"\"", "# Sync History Retention Days", "#", "# Default: 30 (0 = forever)", "#", "syncHistoryRetentionDays = 15"},
+			want:   []string{"# Check for updates", "#", "checkForUpdates = true", "# Log level", "#", "# Default: \"DEBUG\"", "#", "# Options: \"ERROR\", \"DEBUG\", \"INFO\", \"WARN\", \"TRACE\"", "#", `logLevel = "TRACE"`, "# Log Path", "#", "# Optional", "#", "#logPath = \"\"", "# Sync History Retention Days", "#", "# Default: 30 (0 = forever)", "#", "syncHistoryRetentionDays = 30"},
 		},
 	}
 	for _, tt := range tests {

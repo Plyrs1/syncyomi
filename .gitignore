@@ -30,3 +30,6 @@ log/
 dist/
 .run/
 package-lock.json
+
+.slim/
+codemap.md
