@@ -211,7 +211,7 @@ func (r *SyncHistoryRepo) Stats(ctx context.Context, params domain.SyncHistoryQu
 	}
 
 	var stats domain.SyncHistoryStats
-	var lastActivity sql.NullTime
+	var lastActivitySQL sql.NullString
 
 	row := r.db.handler.QueryRowContext(ctx, query, args...)
 	err = row.Scan(
@@ -223,14 +223,19 @@ func (r *SyncHistoryRepo) Stats(ctx context.Context, params domain.SyncHistoryQu
 		&stats.Conflicts,
 		&stats.BytesPulled,
 		&stats.BytesPushed,
-		&lastActivity,
+		&lastActivitySQL,
 	)
 	if err != nil {
 		return nil, errors.Wrap(err, "error executing overall stats query")
 	}
 
-	if lastActivity.Valid {
-		stats.LastActivity = &lastActivity.Time
+	if lastActivitySQL.Valid {
+		lastActivity, err := time.Parse(time.RFC3339, lastActivitySQL.String)
+		if err == nil {
+			stats.LastActivity = &lastActivity
+		} else {
+			r.log.Debug().Err(err).Msg("failed to parse last_activity timestamp")
+		}
 	}
 
 	// 2. Stats grouped by API Key name
