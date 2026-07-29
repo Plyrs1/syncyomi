@@ -3,6 +3,7 @@ package database
 import (
 	"context"
 	"database/sql"
+
 	sq "github.com/Masterminds/squirrel"
 	"github.com/SyncYomi/SyncYomi/internal/domain"
 	"github.com/SyncYomi/SyncYomi/internal/logger"
@@ -140,17 +141,11 @@ func (r *UserRepo) GetPasswordReset(ctx context.Context, username string) (*doma
 }
 
 func (r *UserRepo) UpsertPasswordReset(ctx context.Context, reset domain.PasswordResetCode) error {
-	// Let's implement portable Upsert: Try update first, if 0 rows affected, insert.
-	// Or try delete then insert under transaction or simple sequence.
-	// Since username is TEXT PRIMARY KEY, deleting first is very safe and extremely portable.
-	if err := r.DeletePasswordReset(ctx, reset.Username); err != nil {
-		return err
-	}
-
 	queryBuilder := r.db.squirrel.
 		Insert("password_reset").
 		Columns("username", "code", "expires_at").
-		Values(reset.Username, reset.Code, reset.ExpiresAt)
+		Values(reset.Username, reset.Code, reset.ExpiresAt).
+		Suffix("ON CONFLICT (username) DO UPDATE SET code = EXCLUDED.code, expires_at = EXCLUDED.expires_at")
 
 	query, args, err := queryBuilder.ToSql()
 	if err != nil {
