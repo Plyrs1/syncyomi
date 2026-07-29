@@ -211,7 +211,7 @@ func (r *SyncHistoryRepo) Stats(ctx context.Context, params domain.SyncHistoryQu
 	}
 
 	var stats domain.SyncHistoryStats
-	var lastActivitySQL sql.NullString
+	var lastActivityRaw any
 
 	row := r.db.handler.QueryRowContext(ctx, query, args...)
 	err = row.Scan(
@@ -223,19 +223,16 @@ func (r *SyncHistoryRepo) Stats(ctx context.Context, params domain.SyncHistoryQu
 		&stats.Conflicts,
 		&stats.BytesPulled,
 		&stats.BytesPushed,
-		&lastActivitySQL,
+		&lastActivityRaw,
 	)
 	if err != nil {
 		return nil, errors.Wrap(err, "error executing overall stats query")
 	}
 
-	if lastActivitySQL.Valid {
-		lastActivity, err := time.Parse(time.RFC3339, lastActivitySQL.String)
-		if err == nil {
-			stats.LastActivity = &lastActivity
-		} else {
-			r.log.Debug().Err(err).Msg("failed to parse last_activity timestamp")
-		}
+	if lastActivity, err := parseDBTime(lastActivityRaw); err != nil {
+		r.log.Debug().Err(err).Interface("raw", lastActivityRaw).Msg("failed to parse last_activity timestamp")
+	} else {
+		stats.LastActivity = lastActivity
 	}
 
 	// 2. Stats grouped by API Key name
@@ -277,7 +274,7 @@ func (r *SyncHistoryRepo) Stats(ctx context.Context, params domain.SyncHistoryQu
 	stats.ByKey = make([]domain.SyncHistoryKeyStats, 0)
 	for rows.Next() {
 		var keyStat domain.SyncHistoryKeyStats
-		var keyLastActivitySQL sql.NullString
+		var keyLastActivityRaw any
 		err := rows.Scan(
 			&keyStat.APIKeyName,
 			&keyStat.Pulls,
@@ -288,18 +285,15 @@ func (r *SyncHistoryRepo) Stats(ctx context.Context, params domain.SyncHistoryQu
 			&keyStat.Conflicts,
 			&keyStat.BytesPulled,
 			&keyStat.BytesPushed,
-			&keyLastActivitySQL,
+			&keyLastActivityRaw,
 		)
 		if err != nil {
 			return nil, errors.Wrap(err, "error scanning by-key stats row")
 		}
-		if keyLastActivitySQL.Valid {
-			keyLastActivity, err := time.Parse(time.RFC3339, keyLastActivitySQL.String)
-			if err == nil {
-				keyStat.LastActivity = &keyLastActivity
-			} else {
-				r.log.Debug().Err(err).Msg("failed to parse key last_activity timestamp")
-			}
+		if keyLastActivity, err := parseDBTime(keyLastActivityRaw); err != nil {
+			r.log.Debug().Err(err).Interface("raw", keyLastActivityRaw).Msg("failed to parse key last_activity timestamp")
+		} else {
+			keyStat.LastActivity = keyLastActivity
 		}
 		stats.ByKey = append(stats.ByKey, keyStat)
 	}

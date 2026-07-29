@@ -1,8 +1,55 @@
 package database
 
 import (
+	"database/sql"
 	"testing"
+	"time"
 )
+
+func TestParseDBTime(t *testing.T) {
+	// Exact form reported by modernc/sqlite for MAX(created_at)
+	sqliteMax := "2026-07-29 12:42:00.927680204 +0000 UTC"
+	got, err := parseDBTime(sqliteMax)
+	if err != nil {
+		t.Fatalf("parseDBTime(sqlite max) error: %v", err)
+	}
+	if got == nil {
+		t.Fatal("parseDBTime(sqlite max) = nil, want time")
+	}
+	if got.Year() != 2026 || got.Month() != 7 || got.Day() != 29 {
+		t.Errorf("parseDBTime(sqlite max) date = %v", got)
+	}
+	if got.Hour() != 12 || got.Minute() != 42 {
+		t.Errorf("parseDBTime(sqlite max) clock = %v", got)
+	}
+
+	rfc := "2026-07-29T12:42:00Z"
+	got, err = parseDBTime(rfc)
+	if err != nil || got == nil {
+		t.Fatalf("parseDBTime(rfc3339) = %v, %v", got, err)
+	}
+
+	now := time.Date(2026, 7, 29, 12, 0, 0, 0, time.UTC)
+	got, err = parseDBTime(now)
+	if err != nil || got == nil || !got.Equal(now) {
+		t.Fatalf("parseDBTime(time.Time) = %v, %v want %v", got, err, now)
+	}
+
+	got, err = parseDBTime(sql.NullString{String: sqliteMax, Valid: true})
+	if err != nil || got == nil {
+		t.Fatalf("parseDBTime(NullString) = %v, %v", got, err)
+	}
+
+	got, err = parseDBTime(nil)
+	if err != nil || got != nil {
+		t.Fatalf("parseDBTime(nil) = %v, %v want nil,nil", got, err)
+	}
+
+	got, err = parseDBTime(sql.NullString{Valid: false})
+	if err != nil || got != nil {
+		t.Fatalf("parseDBTime(invalid NullString) = %v, %v want nil,nil", got, err)
+	}
+}
 
 // The toNull* helpers all treat the zero value as SQL NULL.
 
