@@ -60,15 +60,16 @@ type SyncHistoryStats struct {
 }
 
 type SyncHistoryKeyStats struct {
-	APIKeyName  string `json:"api_key_name"`
-	Pulls       int64  `json:"pulls"`
-	Pushes      int64  `json:"pushes"`
-	Success     int64  `json:"success"`
-	NotModified int64  `json:"not_modified"`
-	Failures    int64  `json:"failures"`
-	Conflicts   int64  `json:"conflicts"`
-	BytesPulled int64  `json:"bytes_pulled"`
-	BytesPushed int64  `json:"bytes_pushed"`
+	APIKeyName   string     `json:"api_key_name"`
+	Pulls        int64      `json:"pulls"`
+	Pushes       int64      `json:"pushes"`
+	Success      int64      `json:"success"`
+	NotModified  int64      `json:"not_modified"`
+	Failures     int64      `json:"failures"`
+	Conflicts    int64      `json:"conflicts"`
+	BytesPulled  int64      `json:"bytes_pulled"`
+	BytesPushed  int64      `json:"bytes_pushed"`
+	LastActivity *time.Time `json:"last_activity,omitempty"`
 }
 
 type SyncHistoryRepo interface {

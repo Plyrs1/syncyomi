@@ -123,14 +123,15 @@
           <div class="ops-card-row">
             <div class="ops-row-info">
               <span class="ops-row-label">Theme</span>
-              <span class="ops-row-desc">Switch UI color mode.</span>
+              <span class="ops-row-desc">Follow system, or force dark/light.</span>
             </div>
             <div class="ops-input-select">
               <v-select
                 v-model="themeSelection"
                 :items="[
                   { title: 'Dark', value: 'dark' },
-                  { title: 'Light', value: 'light' }
+                  { title: 'Light', value: 'light' },
+                  { title: 'Auto', value: 'auto' }
                 ]"
                 hide-details
                 variant="outlined"
@@ -157,7 +158,7 @@
 <script lang="ts" setup>
 import { useMutation, useQuery, useQueryClient } from "@tanstack/vue-query";
 import { APIClient } from "@/api/APIClient";
-import { computed, Ref, ref, watch } from "vue";
+import { computed, Ref, ref, watch, onMounted, onUnmounted } from "vue";
 import { useTheme } from "vuetify";
 import { simplifyDate } from "@/utils";
 
@@ -170,17 +171,35 @@ const theme = useTheme();
 const queryClient = useQueryClient();
 
 const localStoredTheme = localStorage.getItem("theme");
-const isDark = localStoredTheme !== "light";
-const themeSelection = ref(isDark ? 'dark' : 'light');
+const themeSelection = ref(localStoredTheme || 'dark');
+
+const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
+
+const handleSystemThemeChange = () => {
+  if (themeSelection.value === "auto") {
+    theme.global.name.value = mediaQuery.matches ? "dark" : "light";
+  }
+};
 
 watch(themeSelection, (newValue) => {
   if (newValue === 'dark') {
     theme.global.name.value = "dark";
-    localStorage.removeItem("theme");
-  } else {
+    localStorage.setItem("theme", "dark");
+  } else if (newValue === 'light') {
     theme.global.name.value = "light";
     localStorage.setItem("theme", "light");
+  } else if (newValue === 'auto') {
+    theme.global.name.value = mediaQuery.matches ? "dark" : "light";
+    localStorage.setItem("theme", "auto");
   }
+});
+
+onMounted(() => {
+  mediaQuery.addEventListener("change", handleSystemThemeChange);
+});
+
+onUnmounted(() => {
+  mediaQuery.removeEventListener("change", handleSystemThemeChange);
 });
 
 const { isLoading, data, isError } = useQuery({

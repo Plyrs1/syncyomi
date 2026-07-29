@@ -5,12 +5,33 @@
       <div class="page-header">
         <div class="title-group">
           <h1 class="ops-page-title mb-0">Logs</h1>
-          <span class="live-badge">Connected</span>
+          <span
+            class="live-badge"
+            :class="`live-badge--${connectionState}`"
+          >
+            {{ connectionLabel }}
+          </span>
         </div>
         <div class="header-actions">
-          <button title="Clear output" @click="logsStore.clearLogs()">
+          <button
+            class="icon-action"
+            type="button"
+            :title="connectionState === 'paused' ? 'Resume live stream' : 'Pause live stream'"
+            :aria-label="connectionState === 'paused' ? 'Resume' : 'Pause'"
+            :disabled="connectionState === 'connecting'"
+            @click="togglePause"
+          >
+            <svg v-if="connectionState !== 'paused'" viewBox="0 0 24 24"><path d="M14,19H18V5H14M6,19H10V5H6V19Z"/></svg>
+            <svg v-else viewBox="0 0 24 24"><path d="M8,5.14V19.14L19,12.14L8,5.14Z"/></svg>
+          </button>
+          <button
+            class="icon-action"
+            type="button"
+            title="Clear output"
+            aria-label="Clear"
+            @click="logsStore.clearLogs()"
+          >
             <svg viewBox="0 0 24 24"><path d="M19,4H15.5L14.5,3H9.5L8.5,4H5V6H19M6,19A2,2 0 0,0 8,21H16A2,2 0 0,0 18,19V7H6V19Z"/></svg>
-            Clear
           </button>
         </div>
       </div>
@@ -23,6 +44,19 @@
             type="text" 
             placeholder="Filter by regex or text..." 
           />
+        </div>
+
+        <div class="level-chips">
+          <button
+            v-for="lvl in levelChipOptions"
+            :key="lvl"
+            type="button"
+            class="level-chip"
+            :class="[lvl.toLowerCase(), { active: logsStore.enabledLevels[lvl] !== false }]"
+            @click="logsStore.toggleLevel(lvl)"
+          >
+            {{ lvl }}
+          </button>
         </div>
         
         <div class="toolbar-divider d-none d-md-block"></div>
@@ -72,7 +106,7 @@
 </template>
 
 <script lang="ts" setup>
-import { onBeforeUnmount, onMounted, ref, watch, nextTick } from "vue";
+import { onBeforeUnmount, onMounted, ref, computed, watch, nextTick } from "vue";
 import { useLogsStore } from "@/store/logStore";
 import { APIClient } from "@/api/APIClient";
 import { format } from "date-fns";
@@ -81,7 +115,24 @@ import { LogEvent } from "@/types/Logs";
 
 const logsStore = useLogsStore();
 const virtualScroller = ref<VVirtualScroll>();
-let es: EventSource;
+type ConnectionState = "connecting" | "connected" | "paused" | "disconnected";
+const connectionState = ref<ConnectionState>("connecting");
+let es: EventSource | null = null;
+
+const levelChipOptions = ["DBG", "INF", "WRN", "ERR"] as const;
+
+const connectionLabel = computed(() => {
+  switch (connectionState.value) {
+    case "connecting":
+      return "Connecting";
+    case "connected":
+      return "Connected";
+    case "paused":
+      return "Paused";
+    default:
+      return "Disconnected";
+  }
+});
 
 const formatTime = (time: string) => {
   return format(new Date(time), "HH:mm:ss.SSS");
@@ -95,46 +146,19 @@ const scrollToBottom = () => {
   }
 };
 
-watch(() => logsStore.scrollOnNewLog, () => {
-  if (logsStore.scrollOnNewLog) {
-    scrollToBottom();
+const attachStream = () => {
+  if (es) {
+    es.close();
   }
-});
-
-watch(() => [logsStore.logs, logsStore.filteredLogs], () => {
-  if (logsStore.scrollOnNewLog) {
-    scrollToBottom();
-  }
-}, { deep: true });
-
-watch(() => logsStore.logs.length, (newLength, oldLength) => {
-  if (newLength > oldLength && logsStore.scrollOnNewLog) {
-    scrollToBottom();
-  }
-});
-
-watch([() => logsStore.logs, () => logsStore.searchFilter], () => {
-  if (!logsStore.searchFilter.length) {
-    logsStore.filteredLogs = logsStore.logs;
-    logsStore.isInvalidRegex = false;
-    return;
-  }
-
-  try {
-    const pattern = new RegExp(logsStore.searchFilter, "i");
-    logsStore.filteredLogs = logsStore.logs.filter(log => pattern.test(log.message));
-    logsStore.isInvalidRegex = false;
-  } catch {
-    logsStore.filteredLogs = [];
-    logsStore.isInvalidRegex = true;
-  }
-}, { immediate: true });
-
-onMounted(() => {
-  logsStore.clearLogs();
+  connectionState.value = "connecting";
   es = APIClient.events.logs();
 
+  es.onopen = () => {
+    connectionState.value = "connected";
+  };
+
   es.onmessage = (event) => {
+    connectionState.value = "connected";
     try {
       const newData = JSON.parse(event.data) as LogEvent;
       logsStore.addLog(newData);
@@ -142,12 +166,52 @@ onMounted(() => {
       console.error("Error parsing log event:", e);
     }
   };
+
+  es.onerror = () => {
+    // EventSource may retry; only mark disconnected if fully closed
+    if (!es || es.readyState === EventSource.CLOSED) {
+      connectionState.value = "disconnected";
+    } else if (es.readyState === EventSource.CONNECTING) {
+      connectionState.value = "connecting";
+    }
+  };
+};
+
+const stopStream = (nextState: ConnectionState = "disconnected") => {
+  if (es) {
+    es.close();
+    es = null;
+  }
+  connectionState.value = nextState;
+};
+
+const togglePause = () => {
+  if (connectionState.value === "paused") {
+    attachStream();
+  } else if (connectionState.value !== "connecting") {
+    stopStream("paused");
+  }
+};
+
+watch(() => logsStore.scrollOnNewLog, () => {
+  if (logsStore.scrollOnNewLog) {
+    scrollToBottom();
+  }
+});
+
+watch(() => logsStore.filteredLogs.length, (newLength, oldLength) => {
+  if (newLength > oldLength && logsStore.scrollOnNewLog) {
+    scrollToBottom();
+  }
+});
+
+onMounted(() => {
+  logsStore.clearLogs();
+  attachStream();
 });
 
 onBeforeUnmount(() => {
-  if (es) {
-    es.close();
-  }
+  stopStream("disconnected");
 });
 </script>
 
@@ -183,9 +247,42 @@ onBeforeUnmount(() => {
   content: '';
   width: 6px;
   height: 6px;
-  background: #4CAF50;
+  background: currentColor;
   border-radius: 50%;
   animation: pulse 2s infinite;
+}
+
+.live-badge--connecting {
+  background: rgba(255, 193, 7, 0.12);
+  color: #FFC107;
+  border-color: rgba(255, 193, 7, 0.3);
+}
+
+.live-badge--connected {
+  background: rgba(76, 175, 80, 0.1);
+  color: #4CAF50;
+  border-color: rgba(76, 175, 80, 0.2);
+}
+
+.live-badge--paused {
+  background: rgba(255, 193, 7, 0.12);
+  color: #FFC107;
+  border-color: rgba(255, 193, 7, 0.25);
+}
+
+.live-badge--paused::before {
+  animation: none;
+  opacity: 0.8;
+}
+
+.live-badge--disconnected {
+  background: rgba(255, 82, 82, 0.12);
+  color: #FF5252;
+  border-color: rgba(255, 82, 82, 0.25);
+}
+
+.live-badge--disconnected::before {
+  animation: none;
 }
 
 @keyframes pulse {
@@ -194,25 +291,97 @@ onBeforeUnmount(() => {
   100% { opacity: 1; }
 }
 
-.header-actions button {
+.header-actions {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.icon-action {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   background: rgb(var(--v-theme-surface));
   border: 1px solid rgba(var(--v-theme-on-surface), 0.12);
   color: rgb(var(--v-theme-on-surface));
-  padding: 0.5rem 1rem;
-  border-radius: 6px;
-  font-size: 0.875rem;
+  border-radius: 8px;
   cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.icon-action:hover:not(:disabled) {
+  background: color-mix(
+    in srgb,
+    rgb(var(--v-theme-on-surface)) 6%,
+    rgb(var(--v-theme-surface))
+  );
+  border-color: rgba(var(--v-theme-on-surface), 0.2);
+}
+
+.icon-action:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.icon-action svg {
+  width: 1.125rem;
+  height: 1.125rem;
+  fill: currentColor;
+}
+
+.level-chips {
   display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
   align-items: center;
-  gap: 0.5rem;
-  transition: background 0.2s;
 }
 
-.header-actions button:hover {
-  background: rgba(var(--v-theme-on-surface), 0.05);
+.level-chip {
+  border: 1px solid rgba(var(--v-theme-on-surface), 0.16);
+  background: transparent;
+  color: rgba(var(--v-theme-on-surface), 0.45);
+  border-radius: 999px;
+  padding: 0.2rem 0.55rem;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  cursor: pointer;
+  opacity: 0.55;
+  transition: opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
-.header-actions button svg,
+.level-chip.active {
+  opacity: 1;
+}
+
+.level-chip.dbg.active {
+  color: #BA68C8;
+  border-color: rgba(186, 104, 200, 0.45);
+  background: rgba(186, 104, 200, 0.12);
+}
+
+.level-chip.inf.active {
+  color: #4CAF50;
+  border-color: rgba(76, 175, 80, 0.45);
+  background: rgba(76, 175, 80, 0.12);
+}
+
+.level-chip.wrn.active {
+  color: #FFC107;
+  border-color: rgba(255, 193, 7, 0.45);
+  background: rgba(255, 193, 7, 0.12);
+}
+
+.level-chip.err.active {
+  color: #FF5252;
+  border-color: rgba(255, 82, 82, 0.45);
+  background: rgba(255, 82, 82, 0.12);
+}
+
 .log-footer span svg {
   width: 1rem;
   height: 1rem;

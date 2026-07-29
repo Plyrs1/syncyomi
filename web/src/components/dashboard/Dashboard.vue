@@ -277,8 +277,11 @@
               <div v-for="key in stats.by_key" :key="key.api_key_name" class="key-card">
                 <div class="key-info">
                   <h3 class="key-name">{{ key.api_key_name || 'Unnamed key' }}</h3>
+                  <div v-if="key.last_activity" class="text-xs text-muted mt-1">
+                    Last active: {{ formatDay(key.last_activity) }} {{ formatTime(key.last_activity) }}
+                  </div>
                   
-                  <div class="spark-bar" title="Pull vs Push volume">
+                  <div class="spark-bar mt-2" title="Pull vs Push volume">
                     <div class="spark-pull" :style="{ width: getPercent(key.bytes_pulled, key.bytes_pulled + key.bytes_pushed) + '%' }"></div>
                     <div class="spark-push" :style="{ width: getPercent(key.bytes_pushed, key.bytes_pulled + key.bytes_pushed) + '%' }"></div>
                   </div>
@@ -317,6 +320,7 @@
                 <thead>
                   <tr>
                     <th>API Key</th>
+                    <th>Last Active</th>
                     <th class="text-right">Pulls</th>
                     <th class="text-right">Pushes</th>
                     <th class="text-right">Success</th>
@@ -327,6 +331,7 @@
                 <tbody>
                   <tr v-for="key in stats.by_key" :key="key.api_key_name">
                     <td class="font-mono">{{ key.api_key_name || 'Unnamed' }}</td>
+                    <td>{{ key.last_activity ? simplifyDate(key.last_activity) : 'Never' }}</td>
                     <td class="text-right">{{ key.pulls }}</td>
                     <td class="text-right">{{ key.pushes }}</td>
                     <td class="text-right success-text">{{ key.success }}</td>

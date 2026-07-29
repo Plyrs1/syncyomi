@@ -250,6 +250,7 @@ func (r *SyncHistoryRepo) Stats(ctx context.Context, params domain.SyncHistoryQu
 			"COUNT(CASE WHEN result = 'conflict' THEN 1 END) as conflicts",
 			"COALESCE(SUM(CASE WHEN direction = 'pull' THEN size_bytes ELSE 0 END), 0) as bytes_pulled",
 			"COALESCE(SUM(CASE WHEN direction = 'push' THEN size_bytes ELSE 0 END), 0) as bytes_pushed",
+			"MAX(created_at) as last_activity",
 		).
 		From("sync_history")
 
@@ -276,6 +277,7 @@ func (r *SyncHistoryRepo) Stats(ctx context.Context, params domain.SyncHistoryQu
 	stats.ByKey = make([]domain.SyncHistoryKeyStats, 0)
 	for rows.Next() {
 		var keyStat domain.SyncHistoryKeyStats
+		var keyLastActivitySQL sql.NullString
 		err := rows.Scan(
 			&keyStat.APIKeyName,
 			&keyStat.Pulls,
@@ -286,9 +288,18 @@ func (r *SyncHistoryRepo) Stats(ctx context.Context, params domain.SyncHistoryQu
 			&keyStat.Conflicts,
 			&keyStat.BytesPulled,
 			&keyStat.BytesPushed,
+			&keyLastActivitySQL,
 		)
 		if err != nil {
 			return nil, errors.Wrap(err, "error scanning by-key stats row")
+		}
+		if keyLastActivitySQL.Valid {
+			keyLastActivity, err := time.Parse(time.RFC3339, keyLastActivitySQL.String)
+			if err == nil {
+				keyStat.LastActivity = &keyLastActivity
+			} else {
+				r.log.Debug().Err(err).Msg("failed to parse key last_activity timestamp")
+			}
 		}
 		stats.ByKey = append(stats.ByKey, keyStat)
 	}

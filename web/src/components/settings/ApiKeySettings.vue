@@ -18,22 +18,25 @@
     </div>
 
     <div v-else>
-      <div v-for="(item, index) in dataTableComputed" :key="index" class="ops-item-card">
+      <div v-for="item in dataTableComputed" :key="item.key" class="ops-item-card">
         <div class="ops-item-main">
           <div class="ops-item-name">{{ item.name }}</div>
           <div class="ops-item-meta">
             <span class="ops-masked-key">
-              {{ showPassword[index] ? item.key : 'sym_••••••••••••••••' }}
+              {{ showPassword[item.key] ? item.key : 'sym_••••••••••••••••' }}
+            </span>
+            <span v-if="item.created_at" class="text-caption">
+              Created: {{ simplifyDate(item.created_at) }}
             </span>
           </div>
         </div>
         <div class="ops-actions-group d-flex gap-2">
           <v-btn
-            :icon="showPassword[index] ? 'mdi-eye-off' : 'mdi-eye'"
+            :icon="showPassword[item.key] ? 'mdi-eye-off' : 'mdi-eye'"
             variant="text"
             density="comfortable"
             color="medium-emphasis"
-            @click="togglePasswordVisibility(index)"
+            @click="togglePasswordVisibility(item.key)"
           ></v-btn>
           <v-btn
             icon="mdi-content-copy"
@@ -89,9 +92,10 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/vue-query";
 import ConfirmationModal from "@/components/modals/DeleteConfirmationModal.vue";
 import QrCodeModal from "@/components/modals/ShowQRCode.vue";
 import AddApiKey from "@/components/modals/AddApiKey.vue";
+import { simplifyDate } from "@/utils";
 
 interface ShowPassword {
-  [index: number]: boolean;
+  [key: string]: boolean;
 }
 
 const snackbarVisible: Ref<boolean> = ref(false);
@@ -140,8 +144,8 @@ const deleteApiKey = useMutation({
   },
 });
 
-const togglePasswordVisibility = (index: number) => {
-  showPassword[index] = !showPassword[index];
+const togglePasswordVisibility = (key: string) => {
+  showPassword[key] = !showPassword[key];
 };
 
 const showDeleteConfirmation = (name: string) => {
@@ -166,6 +170,7 @@ const dataTableComputed = computed(() => {
     return data.value.map((item: APIKey) => ({
       name: item.name,
       key: item.key,
+      created_at: item.created_at,
     }));
   } else {
     return [];

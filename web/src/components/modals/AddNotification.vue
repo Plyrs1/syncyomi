@@ -1,232 +1,195 @@
 <template>
-  <v-container>
-    <v-row class="justify-end">
-      <v-dialog
-        v-model="dialog"
-        :fullscreen="!isDesktop"
-        :scrim="false"
-        transition="dialog-bottom-transition"
-      >
-        <template #activator="{ props }">
-          <v-btn color="primary" dark v-bind="props"> Add Notification</v-btn>
-        </template>
-        <v-card>
-          <v-form ref="form" v-model="valid" @submit.prevent="submit()">
-            <v-toolbar dark color="primary">
-              <v-btn icon dark @click="dialog = false">
-                <v-icon>mdi-close</v-icon>
-              </v-btn>
-              <v-toolbar-title>New Notification</v-toolbar-title>
-              <v-spacer></v-spacer>
-              <v-toolbar-items>
-                <v-btn variant="text" type="submit">Save</v-btn>
-              </v-toolbar-items>
-            </v-toolbar>
-            <v-list subheader>
-              <v-list-subheader>Notification Setting</v-list-subheader>
-              <v-list-item>
+  <div class="d-inline-block">
+    <v-dialog
+      v-model="dialog"
+      :fullscreen="!isDesktop"
+      :scrim="true"
+      transition="dialog-bottom-transition"
+      max-width="600px"
+    >
+      <template #activator="{ props }">
+        <v-btn color="primary" variant="outlined" size="small" v-bind="props" class="text-none font-weight-medium px-4">
+          Add notification
+        </v-btn>
+      </template>
+      <v-card class="rounded-xl border border-opacity-12" elevation="4">
+        <v-form ref="form" v-model="valid" @submit.prevent="submit()">
+          <div class="d-flex align-center px-6 pt-5 pb-3">
+            <div class="text-h6 font-weight-medium">New notification</div>
+            <v-spacer></v-spacer>
+            <v-btn icon="mdi-close" variant="text" density="comfortable" color="medium-emphasis" @click="dialog = false"></v-btn>
+          </div>
+
+          <v-card-text class="px-6 py-0">
+            <!-- Basics Section -->
+            <div class="text-subtitle-2 font-weight-medium text-medium-emphasis text-uppercase tracking-wide mb-3 mt-2">Basics</div>
+            <v-row dense>
+              <v-col cols="12" sm="6">
                 <v-text-field
                   v-model="initialValuesRef.name"
                   :rules="[rules.required]"
-                  aria-required="true"
-                  dense
                   label="Name"
-                  prepend-inner-icon="mdi-text"
-                  variant="filled"
+                  variant="outlined"
+                  density="compact"
+                  placeholder="e.g. My Discord"
+                  hide-details="auto"
                 ></v-text-field>
-              </v-list-item>
-              <v-list-item>
+              </v-col>
+              <v-col cols="12" sm="6">
                 <v-select
                   v-model="initialValuesRef.type"
                   :items="NotificationTypeOptions"
-                  label="Type"
-                  prepend-inner-icon="mdi-mailbox"
-                  variant="filled"
+                  label="Provider"
+                  variant="outlined"
+                  density="compact"
                   clearable
+                  hide-details="auto"
                 ></v-select>
-              </v-list-item>
-            </v-list>
-            <v-divider></v-divider>
+              </v-col>
+            </v-row>
 
-            <v-list subheader>
-              <v-list-subheader>Events</v-list-subheader>
-              <v-list-item v-for="event in EventOptions" :key="event.title">
-                <v-list-item-title>
-                  {{ event.title }}
-                </v-list-item-title>
-
-                <v-list-item-subtitle>
-                  {{ event.subtitle }}
-                </v-list-item-subtitle>
-
-                <template #prepend>
-                  <v-checkbox v-model="eventStates[event.value]"></v-checkbox>
+            <!-- Events Section -->
+            <div class="text-subtitle-2 font-weight-medium text-medium-emphasis text-uppercase tracking-wide mb-3 mt-6">Events</div>
+            <v-card variant="outlined" class="mb-4 rounded-lg border-opacity-25" color="surface-variant">
+              <v-list density="compact" bg-color="transparent" class="py-0">
+                <template v-for="(event, index) in EventOptions" :key="event.title">
+                  <v-list-item class="px-4 py-2">
+                    <template #prepend>
+                      <v-checkbox-btn v-model="eventStates[event.value]" color="primary" density="compact" class="mr-3"></v-checkbox-btn>
+                    </template>
+                    <v-list-item-title class="font-weight-medium text-body-2">{{ event.title }}</v-list-item-title>
+                    <v-list-item-subtitle class="text-caption opacity-70">{{ event.subtitle }}</v-list-item-subtitle>
+                  </v-list-item>
+                  <v-divider v-if="index < EventOptions.length - 1" class="border-opacity-12"></v-divider>
                 </template>
-              </v-list-item>
-            </v-list>
-
-            <div v-if="initialValuesRef.type === 'DISCORD'">
-              <v-divider></v-divider>
-              <v-list subheader>
-                <v-list-subheader>
-                  Discord
-                  <v-list-item-subtitle>
-                    Create a
-                    <a
-                      class="text-decoration-none"
-                      href="https://support.discord.com/hc/en-us/articles/228383668-Intro-to-Webhooks"
-                      target="_blank"
-                    >
-                      webhook
-                    </a>
-                    in your Discord server and paste the URL
-                  </v-list-item-subtitle>
-                </v-list-subheader>
-                <v-list-item>
-                  <v-text-field
-                    v-model="initialValuesRef.webhook"
-                    :rules="[rules.required]"
-                    aria-required="true"
-                    dense
-                    label="Webhook URL"
-                    variant="filled"
-                    :type="showPassword ? 'text' : 'password'"
-                    :append-inner-icon="
-                      showPassword ? 'mdi-eye' : 'mdi-eye-off'
-                    "
-                    @click:append-inner="showPassword = !showPassword"
-                  ></v-text-field>
-                </v-list-item>
               </v-list>
-            </div>
+            </v-card>
 
-            <div v-if="initialValuesRef.type === 'NOTIFIARR'">
-              <v-divider></v-divider>
-              <v-list subheader>
-                <v-list-subheader>
-                  Notifiarr
-                  <v-list-item-subtitle>
-                    Enable the syncyomi integration and optionally create a new
-                    API Key.
-                  </v-list-item-subtitle>
-                </v-list-subheader>
-                <v-list-item>
-                  <v-text-field
-                    v-model="initialValuesRef.api_key"
-                    :rules="[rules.required]"
-                    aria-required="true"
-                    dense
-                    label="API Key"
-                    prepend-inner-icon="mdi-bell"
-                    variant="filled"
-                    :type="showPassword ? 'text' : 'password'"
-                    :append-inner-icon="
-                      showPassword ? 'mdi-eye' : 'mdi-eye-off'
-                    "
-                    @click:append-inner="showPassword = !showPassword"
-                  ></v-text-field>
-                </v-list-item>
-              </v-list>
-            </div>
+            <!-- Provider Settings Section -->
+            <template v-if="initialValuesRef.type">
+              <div class="text-subtitle-2 font-weight-medium text-medium-emphasis text-uppercase tracking-wide mb-3 mt-6">Configuration</div>
+              
+              <!-- Discord -->
+              <div v-if="initialValuesRef.type === 'DISCORD'" class="mb-4">
+                <div class="text-caption text-medium-emphasis mb-3">
+                  Create a <a class="text-primary font-weight-medium text-decoration-none" href="https://support.discord.com/hc/en-us/articles/228383668-Intro-to-Webhooks" target="_blank">webhook</a> in your Discord server and paste the URL below.
+                </div>
+                <v-text-field
+                  v-model="initialValuesRef.webhook"
+                  :rules="[rules.required]"
+                  label="Webhook URL"
+                  variant="outlined"
+                  density="compact"
+                  placeholder="https://discord.com/api/webhooks/..."
+                  :type="showPassword ? 'text' : 'password'"
+                  :append-inner-icon="showPassword ? 'mdi-eye-off' : 'mdi-eye'"
+                  @click:append-inner="showPassword = !showPassword"
+                  hide-details="auto"
+                ></v-text-field>
+              </div>
 
-            <div v-if="initialValuesRef.type === 'TELEGRAM'">
-              <v-divider></v-divider>
-              <v-list subheader>
-                <v-list-subheader>
-                  Telegram
-                  <v-list-item-subtitle>
-                    Read how to
-                    <a
-                      class="text-decoration-none"
-                      href="https://core.telegram.org/bots#3-how-do-i-create-a-bot"
-                      rel="noopener noreferrer"
-                      target="_blank"
-                    >
-                      create a bot
-                    </a>
-                  </v-list-item-subtitle>
-                </v-list-subheader>
-                <v-list-item>
-                  <v-text-field
-                    v-model="initialValuesRef.token"
-                    dense
-                    label="Bot Token"
-                    variant="filled"
-                    placeholder="1234567890:ABCDEDefacer1234567890abcdef1234567890"
-                    :type="showPassword ? 'text' : 'password'"
-                    :append-inner-icon="
-                      showPassword ? 'mdi-eye' : 'mdi-eye-off'
-                    "
-                    @click:append-inner="showPassword = !showPassword"
-                  ></v-text-field>
+              <!-- Notifiarr -->
+              <div v-if="initialValuesRef.type === 'NOTIFIARR'" class="mb-4">
+                <div class="text-caption text-medium-emphasis mb-3">
+                  Enable the syncyomi integration in Notifiarr and optionally create a new API Key.
+                </div>
+                <v-text-field
+                  v-model="initialValuesRef.api_key"
+                  :rules="[rules.required]"
+                  label="API Key"
+                  variant="outlined"
+                  density="compact"
+                  :type="showPassword ? 'text' : 'password'"
+                  :append-inner-icon="showPassword ? 'mdi-eye-off' : 'mdi-eye'"
+                  @click:append-inner="showPassword = !showPassword"
+                  hide-details="auto"
+                ></v-text-field>
+              </div>
 
-                  <v-text-field
-                    v-model="initialValuesRef.channel"
-                    :rules="[rules.required]"
-                    aria-required="true"
-                    dense
-                    label="Channel ID"
-                    variant="filled"
-                    placeholder="1234567890"
-                    :type="showPassword ? 'text' : 'password'"
-                    :append-inner-icon="
-                      showPassword ? 'mdi-eye' : 'mdi-eye-off'
-                    "
-                    @click:append-inner="showPassword = !showPassword"
-                  ></v-text-field>
-                </v-list-item>
-              </v-list>
-            </div>
+              <!-- Telegram -->
+              <div v-if="initialValuesRef.type === 'TELEGRAM'" class="mb-4">
+                <div class="text-caption text-medium-emphasis mb-3">
+                  Create a bot via BotFather. Read <a class="text-primary font-weight-medium text-decoration-none" href="https://core.telegram.org/bots#3-how-do-i-create-a-bot" rel="noopener noreferrer" target="_blank">how to create a bot</a>.
+                </div>
+                <v-text-field
+                  v-model="initialValuesRef.token"
+                  :rules="[rules.required]"
+                  label="Bot Token"
+                  variant="outlined"
+                  density="compact"
+                  placeholder="1234567890:ABCDEDefacer1234567890abcdef1234567890"
+                  :type="showPassword ? 'text' : 'password'"
+                  :append-inner-icon="showPassword ? 'mdi-eye-off' : 'mdi-eye'"
+                  @click:append-inner="showPassword = !showPassword"
+                  hide-details="auto"
+                  class="mb-3"
+                ></v-text-field>
 
-            <div v-if="initialValuesRef.type === 'NTFY'">
-              <v-divider></v-divider>
-              <v-list subheader>
-                <v-list-subheader>
-                  ntfy
-                  <v-list-item-subtitle>
-                    Put link to a topic on a desirable server. Learn more at
-                    <a
-                      class="text-decoration-none"
-                      href="https://ntfy.sh"
-                      target="_blank"
-                    >
-                      htfy.sh
-                    </a>
-                  </v-list-item-subtitle>
-                </v-list-subheader>
-                <v-list-item>
-                  <v-text-field
-                    v-model="initialValuesRef.webhook"
-                    :rules="[rules.required]"
-                    aria-required="true"
-                    dense
-                    label="ntfy topic URL"
-                    placeholder="https://ntfy.sh/<token>"
-                    variant="filled"
-                    :type="showPassword ? 'text' : 'password'"
-                    :append-inner-icon="
-                      showPassword ? 'mdi-eye' : 'mdi-eye-off'
-                    "
-                    @click:append-inner="showPassword = !showPassword"
-                  ></v-text-field>
-                </v-list-item>
-              </v-list>
+                <v-text-field
+                  v-model="initialValuesRef.channel"
+                  :rules="[rules.required]"
+                  label="Chat/Channel ID"
+                  variant="outlined"
+                  density="compact"
+                  placeholder="-1001234567890"
+                  hide-details="auto"
+                ></v-text-field>
+              </div>
+
+              <!-- ntfy -->
+              <div v-if="initialValuesRef.type === 'NTFY'" class="mb-4">
+                <div class="text-caption text-medium-emphasis mb-3">
+                  Link to a topic on your server or public ntfy. Learn more at <a class="text-primary font-weight-medium text-decoration-none" href="https://ntfy.sh" target="_blank">ntfy.sh</a>.
+                </div>
+                <v-text-field
+                  v-model="initialValuesRef.webhook"
+                  :rules="[rules.required]"
+                  label="Topic URL"
+                  variant="outlined"
+                  density="compact"
+                  placeholder="https://ntfy.sh/my_secret_topic"
+                  :type="showPassword ? 'text' : 'password'"
+                  :append-inner-icon="showPassword ? 'mdi-eye-off' : 'mdi-eye'"
+                  @click:append-inner="showPassword = !showPassword"
+                  hide-details="auto"
+                ></v-text-field>
+              </div>
+            </template>
+            <div v-else class="text-caption text-medium-emphasis text-center py-4 my-2 border rounded-lg border-dashed">
+              Select a provider above to configure settings
             </div>
-          </v-form>
-          <v-card-actions>
-            <v-spacer></v-spacer>
+          </v-card-text>
+
+          <v-card-actions class="px-6 py-4 bg-surface-light border-t border-opacity-12">
             <v-btn
               :disabled="isTestButtonDisabled"
               variant="tonal"
-              color="primary"
+              color="medium-emphasis"
+              class="text-none px-4 rounded-lg"
               @click="testNotification"
-              >Test
+              :loading="isTesting"
+            >
+              Test
             </v-btn>
+            <v-spacer></v-spacer>
+            <v-btn variant="text" color="medium-emphasis" class="text-none" @click="dialog = false">Cancel</v-btn>
+            <v-btn type="submit" variant="flat" color="primary" class="text-none px-6 rounded-lg" :loading="isSaving">Save</v-btn>
           </v-card-actions>
-        </v-card>
-      </v-dialog>
-    </v-row>
-  </v-container>
+        </v-form>
+      </v-card>
+    </v-dialog>
+    
+    <!-- Test result snackbar -->
+    <v-snackbar
+      v-model="testSnackbar.show"
+      :color="testSnackbar.color"
+      :timeout="3000"
+      variant="elevated"
+      location="bottom center"
+    >
+      {{ testSnackbar.text }}
+    </v-snackbar>
+  </div>
 </template>
 
 <script lang="ts" setup>
@@ -263,6 +226,13 @@ const showPassword: Ref<boolean> = ref(false);
 const form = ref();
 const { width } = useDisplay();
 const queryClient = useQueryClient();
+
+const testSnackbar = ref({
+  show: false,
+  text: "",
+  color: "success"
+});
+
 const EventOptions = RawEventOptions.map((event) => ({
   ...event,
   enabled: false,
@@ -324,19 +294,28 @@ const testNotificationMutation = useMutation({
     await APIClient.notifications.test(values);
   },
   onSuccess: () => {
-    dialog.value = false;
-    form.value.reset();
-    resetSelectedNotifications();
-    queryClient.invalidateQueries({queryKey: ["notifications"]});
+    testSnackbar.value = {
+      show: true,
+      text: "Test notification sent successfully",
+      color: "success"
+    };
   },
   onError: (error) => {
-    console.log("createMutation error", error);
+    console.log("testMutation error", error);
+    testSnackbar.value = {
+      show: true,
+      text: "Failed to send test notification",
+      color: "error"
+    };
   },
 });
 
+const isTesting = computed(() => testNotificationMutation.isPending.value);
+const isSaving = computed(() => createNotificationMutation.isPending.value);
+
 // Disable test button if required fields are not filled
 const isTestButtonDisabled = computed(() => {
-  if (initialValuesRef.value.type === ("" as NotificationType)) {
+  if (!initialValuesRef.value.type) {
     return true;
   }
   if (
@@ -351,68 +330,65 @@ const isTestButtonDisabled = computed(() => {
   ) {
     return true;
   }
-  return (
+  if (
     initialValuesRef.value.type === "TELEGRAM" &&
     (!initialValuesRef.value.token ||
       initialValuesRef.value.token === "" ||
       !initialValuesRef.value.channel ||
       initialValuesRef.value.channel === "")
-  );
+  ) {
+    return true;
+  }
+  if (
+    initialValuesRef.value.type === "NTFY" &&
+    (!initialValuesRef.value.webhook || initialValuesRef.value.webhook === "")
+  ) {
+    return true;
+  }
+  return false;
 });
 
-const testNotification = () => {
-  if (form.value.validate()) {
-    // Create an array of enabled events
-    const enabledEvents = EventOptions.filter(
-      (event) => eventStates.value[event.value]
-    );
+const getNotificationData = async (): Promise<Notification | null> => {
+  const { valid } = await form.value.validate();
+  if (!valid || initialValuesRef.value.name === "") {
+    return null;
+  }
+  
+  // Create an array of enabled events
+  const enabledEvents = EventOptions.filter(
+    (event) => eventStates.value[event.value]
+  );
 
-    const data: Notification = {
-      id: initialValuesRef.value.id,
-      enabled: true,
-      type: initialValuesRef.value.type,
-      name: initialValuesRef.value.name,
-      webhook: initialValuesRef.value.webhook,
-      token: initialValuesRef.value.token,
-      api_key: initialValuesRef.value.api_key,
-      channel: initialValuesRef.value.channel,
-      events: enabledEvents.map((event) => event.value as NotificationEvent),
-    };
+  return {
+    id: initialValuesRef.value.id,
+    enabled: true,
+    type: initialValuesRef.value.type,
+    name: initialValuesRef.value.name,
+    webhook: initialValuesRef.value.webhook,
+    token: initialValuesRef.value.token,
+    api_key: initialValuesRef.value.api_key,
+    channel: initialValuesRef.value.channel,
+    events: enabledEvents.map((event) => event.value as NotificationEvent),
+  };
+};
 
-    if (data.name === "") {
-      return;
-    }
-
-    testNotificationMutation.mutateAsync(data);
+const testNotification = async () => {
+  const data = await getNotificationData();
+  if (data) {
+    await testNotificationMutation.mutateAsync(data);
   }
 };
 
-const submit = () => {
-  if (form.value.validate()) {
-    // Create an array of enabled events
-    const enabledEvents = EventOptions.filter(
-      (event) => eventStates.value[event.value]
-    );
-
-    const data: Notification = {
-      id: initialValuesRef.value.id,
-      enabled: true,
-      type: initialValuesRef.value.type,
-      name: initialValuesRef.value.name,
-      webhook: initialValuesRef.value.webhook,
-      token: initialValuesRef.value.token,
-      api_key: initialValuesRef.value.api_key,
-      channel: initialValuesRef.value.channel,
-      events: enabledEvents.map((event) => event.value as NotificationEvent),
-    };
-
-    if (data.name === "") {
-      return;
-    }
-
-    createNotificationMutation.mutateAsync(data);
+const submit = async () => {
+  const data = await getNotificationData();
+  if (data) {
+    await createNotificationMutation.mutateAsync(data);
   }
 };
 </script>
 
-<style scoped></style>
+<style scoped>
+.tracking-wide {
+  letter-spacing: 0.05em !important;
+}
+</style>

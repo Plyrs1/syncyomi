@@ -36,6 +36,7 @@ export default defineConfig({
         secure: false,
       },
     },
+    allowedHosts: ["oc-go-3.local.plyrs.party"],
   },
   build: {
     sourcemap: true,

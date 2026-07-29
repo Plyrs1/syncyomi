@@ -2,5 +2,5 @@ interface APIKey {
   name: string;
   key: string;
   scopes: string[];
-  created_at: Date;
+  created_at?: string;
 }

@@ -22,11 +22,11 @@
         <div class="ops-item-main">
           <div class="ops-item-name">
             <v-switch
-              v-model="item.enabled"
+              :model-value="item.enabled"
+              @update:model-value="(newVal) => handleToggle(item, newVal)"
               color="primary"
               hide-details
               density="compact"
-              readonly
               class="mr-2"
               style="flex: none;"
             ></v-switch>
@@ -34,10 +34,22 @@
             <span v-if="!item.enabled" class="text-caption ml-2" style="color: rgba(var(--v-theme-on-surface), 0.5);">(Disabled)</span>
           </div>
           <div class="ops-item-meta">
-            <span class="ops-badge" style="background-color: rgba(var(--v-theme-on-surface), 0.1); color: rgba(var(--v-theme-on-surface), 0.8);">
+            <span class="ops-badge" style="background-color: rgba(var(--v-theme-on-surface), 0.1); color: rgba(var(--v-theme-on-surface), 0.8); flex-shrink: 0;">
               {{ item.type }}
             </span>
-            <span>Events: {{ item.events ? item.events.length : 0 }}</span>
+            <div class="d-flex flex-wrap align-center" style="gap: 4px;">
+              <span class="text-caption mr-1">Events:</span>
+              <v-chip
+                v-for="event in item.events"
+                :key="event"
+                size="x-small"
+                variant="tonal"
+                style="font-size: 0.7rem;"
+              >
+                {{ event }}
+              </v-chip>
+              <span v-if="!item.events || item.events.length === 0" class="text-caption text-disabled">None</span>
+            </div>
           </div>
         </div>
         <div class="ops-actions-group d-flex gap-2">
@@ -97,6 +109,45 @@ const { isLoading, data, refetch, isError } = useQuery({
   refetchOnWindowFocus: false,
 });
 
+const updateNotification = useMutation({
+  mutationFn: (notification: Notification) => APIClient.notifications.update(notification),
+  onSuccess: () => {
+    snackbarVisible.value = true;
+    snackbarMessage.value = "Notification updated successfully!";
+    snackbarColor.value = "success";
+    queryClient.invalidateQueries({ queryKey: ["notifications"] });
+  },
+  onError: (error) => {
+    console.error(error);
+    snackbarVisible.value = true;
+    snackbarMessage.value = "Error updating notification!";
+    snackbarColor.value = "error";
+    // Refetching to revert state on failure
+    refetch();
+  },
+});
+
+const handleToggle = (item: Notification, newVal: boolean | null) => {
+  const originalItem = data.value?.find((n) => n.id === item.id);
+  if (!originalItem) return;
+  
+  // Optimistically toggle enabled state in the cache
+  queryClient.setQueryData<Notification[]>(["notifications"], (old) => {
+    if (!old) return old;
+    return old.map((n) => {
+      if (n.id === item.id) {
+        return { ...n, enabled: !!newVal };
+      }
+      return n;
+    });
+  });
+
+  updateNotification.mutate({
+    ...originalItem,
+    enabled: !!newVal,
+  });
+};
+
 watch(
   () => isError,
   (newVal) => {
@@ -147,6 +198,10 @@ const dataTableComputed = computed(() => {
       name: item.name,
       type: item.type,
       events: item.events,
+      webhook: item.webhook,
+      token: item.token,
+      api_key: item.api_key,
+      channel: item.channel,
     }));
   } else {
     return [];

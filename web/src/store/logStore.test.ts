@@ -3,8 +3,8 @@ import { createPinia, setActivePinia } from "pinia";
 import { useLogsStore } from "./logStore";
 import { LogEvent } from "@/types/Logs";
 
-const logEvent = (message: string): LogEvent =>
-  ({ message }) as LogEvent;
+const logEvent = (message: string, level = "INF"): LogEvent =>
+  ({ message, level, time: new Date().toISOString() }) as LogEvent;
 
 describe("logsStore", () => {
   beforeEach(() => {
@@ -29,5 +29,25 @@ describe("logsStore", () => {
 
     expect(store.logs).toHaveLength(0);
     expect(store.filteredLogs).toHaveLength(0);
+  });
+
+  it("filters logs by log level and search term", () => {
+    const store = useLogsStore();
+    store.addLog(logEvent("debug message", "DBG"));
+    store.addLog(logEvent("info message", "INF"));
+    store.addLog(logEvent("error message", "ERR"));
+
+    // Default: all enabled
+    expect(store.filteredLogs).toHaveLength(3);
+
+    // Toggle off DBG
+    store.toggleLevel("DBG");
+    expect(store.filteredLogs).toHaveLength(2);
+    expect(store.filteredLogs[0].message).toBe("info message");
+
+    // Add search filter
+    store.searchFilter = "error";
+    expect(store.filteredLogs).toHaveLength(1);
+    expect(store.filteredLogs[0].message).toBe("error message");
   });
 });

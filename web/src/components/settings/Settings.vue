@@ -51,7 +51,7 @@
 </template>
 
 <script lang="ts" setup>
-import { ref } from "vue";
+import { ref, onMounted, onUnmounted } from "vue";
 import Application from "@/components/settings/ApplicationSettings.vue";
 import Logs from "@/components/settings/LogsSettings.vue";
 import NotificationSettings from "@/components/settings/NotificationSettings.vue";
@@ -71,6 +71,28 @@ const setTab = (val: string) => {
   if (tab.value !== val) {
     tab.value = val;
     tabKey.value++;
+    // Update hash deep-link
+    window.history.replaceState(null, "", `#${val}`);
   }
 };
+
+const applyHash = (hash: string) => {
+  if (!navItems.some((item) => item.value === hash)) return;
+  if (tab.value === hash) return;
+  tab.value = hash;
+  tabKey.value++;
+};
+
+const handleHashChange = () => {
+  applyHash(window.location.hash.substring(1));
+};
+
+onMounted(() => {
+  applyHash(window.location.hash.substring(1));
+  window.addEventListener("hashchange", handleHashChange);
+});
+
+onUnmounted(() => {
+  window.removeEventListener("hashchange", handleHashChange);
+});
 </script>

@@ -32,6 +32,7 @@ export interface SyncHistoryKeyStats {
   conflicts: number;
   bytes_pulled: number;
   bytes_pushed: number;
+  last_activity?: string;
 }
 
 export interface SyncHistoryStats {

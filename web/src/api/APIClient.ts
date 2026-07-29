@@ -84,7 +84,7 @@ export const APIClient = {
   },
   apikeys: {
     getAll: () => appClient.Get<APIKey[]>("api/keys"),
-    create: (key: APIKey) => appClient.Post("api/keys", key),
+    create: (key: APIKey) => appClient.Post<APIKey>("api/keys", key),
     delete: (key: string) => appClient.Delete(`api/keys/${key}`),
   },
   config: {
